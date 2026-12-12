@@ -45186,7 +45186,7 @@ transformed.xz+=mossFree*uEpiphyteWindDir*mossSway*uHangMossBreeze;`);
     focusStart=new THREE.Vector3(),focusEnd=new THREE.Vector3(),focusHitRay=new THREE.Vector3(),
     focusHitSeg=new THREE.Vector3();
   const focusCreatures=invertebrates.getCreatures();
-  function pickForestTarget(ndcX=0,ndcY=0,faunaOnly=false){
+  function pickForestTarget(ndcX=0,ndcY=0,faunaOnly=false,tutorialMillipede=null){
     camera.updateMatrixWorld(); // picking must use the CURRENT camera transform
     focusNdc.set(ndcX,ndcY,.5).unproject(camera);
     focusDir.subVectors(focusNdc,camera.position).normalize();
@@ -45202,6 +45202,13 @@ transformed.xz+=mossFree*uEpiphyteWindDir*mossSway*uHangMossBreeze;`);
       if(apart>r*r)return;
       const distance=Math.max(0,along-Math.sqrt(Math.max(0,r*r-apart)));
       if(distance<bestDist){bestDist=distance;best={name,kind,creature,distance};}
+    }
+    // A phone tap on the guided millipede should not hit a nearby leaf instead.
+    // This larger hit area applies only to the first observation, never photos.
+    if(tutorialMillipede&&!tutorialMillipede.collected){
+      const c=tutorialMillipede,y=terrainContact(c.nav.x,c.nav.z).y+c.scale*.25;
+      sphere(c.nav.x,y,c.nav.z,Math.max(.16,c.scale*.8),'Giant pill millipede','fauna',c,6);
+      return best;
     }
     // Nearby animated invertebrates: generous but finite macro-observation radius.
     // Their bodies are individually position-morphed rather than parented groups.
@@ -46572,7 +46579,8 @@ function interactWithAnimalAt(clientX,clientY){
   if(!playing||settingsOpen||inFallback||!app)return false;
   const [x,y]=forestPickNdc(clientX,clientY);
   // Mouse click always uses the actual cursor location; no centre reticle.
-  const pick=app.pickForestTarget(x,y);
+  const guidedMillipede=boswoudBeacon.millipedeToTap();
+  const pick=(guidedMillipede&&app.pickForestTarget(x,y,true,guidedMillipede))||app.pickForestTarget(x,y);
   if(pick&&!pick.creature&&pick.distance<=14){
     if(lensActive)beginner.usedTool('lens');
     focusName.textContent=pick.name;focusDetail.textContent='BOTANICAL OBSERVATION · NON-DESTRUCTIVE';
@@ -46584,7 +46592,7 @@ function interactWithAnimalAt(clientX,clientY){
   if(pick.kind==='arachnid'&&pick.creature.order==='Scorpiones'&&flashlightOn&&flashlightMode==='uv')updateFieldFlashlightUV(true);
   const firstStopTap=boswoudBeacon.tapSubject(pick);
   if(firstStopTap){
-    recordJournalSighting(pick,'look');beginner.subjectTapped();
+    beginner.subjectTapped();recordJournalSighting(pick,'look');
     focusName.textContent=pick.name;focusDetail.textContent='FIELD SUBJECT FOUND';
     focusLabel.hidden=false;forestFocusResponseUntil=performance.now()+850;
     return true;
@@ -47215,7 +47223,7 @@ const boswoudBeacon=(()=>{
    if(!slowReached)return ['route-walk-bug','Follow the next turquoise beacon to a slow-moving pill millipede.'];
    if(!slowDone){
      if(!slowTapped)return ['route-tap-bug','Look down and tap the pill millipede on the forest floor.'];
-     if(!lensActive)return ['route-lens','Open Backpack and choose the 4× Lens to frame the pill millipede.',backpackOpen?'#field-lens':'#backpack-toggle'];
+     if(!lensActive)return ['route-lens',backpackOpen?'Tap 4× Lens to equip it.':'Millipede found. Open Backpack to equip the 4× Lens.',backpackOpen?'#field-lens':'#backpack-toggle'];
      if(!cameraActive)return ['route-bug-camera','Keep the 4× Lens on. Open Backpack → Camera to take a close-up.',backpackOpen?'#field-camera-toggle':'#backpack-toggle'];
      return ['route-bug-photo','Frame the pill millipede inside the 4× circle and tap it to take a photo. The Pooter is optional.'];
    }
@@ -47366,7 +47374,7 @@ const boswoudBeacon=(()=>{
      if(beam)dispose();label.hidden=now>=arrivalUntil;
    }
  }
- return {tick,reset,cancelPlacement,drawMap,releasedButterfly,inspectSlowBug,inspectScorpion,guidance,awaitingRelease:()=>!released,savedPhoto,photoPending,tapSubject,complete:()=>ownPlaced,
+ return {tick,reset,cancelPlacement,drawMap,releasedButterfly,inspectSlowBug,inspectScorpion,guidance,awaitingRelease:()=>!released,savedPhoto,photoPending,tapSubject,millipedeToTap:()=>slowReached&&!slowTapped&&!slowDone?slowBug:null,complete:()=>ownPlaced,
    showStudyScorpion(){
      const g=scorpion?.group,p=g?.position;
      // Keep the selected real forest scorpion available briefly, even if a
@@ -47478,13 +47486,13 @@ const beginner=(()=>{
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(saved));}catch(e){}};
  function hide(){clearPackTip();hint.hidden=true;hint.removeAttribute('data-positioned');arrow.setAttribute('hidden','');clearCue();active='';toolCue=null;routeTarget=null;inlineGuide?.remove();inlineGuide=null;last=performance.now();}
  function done(id){if(id==='move')manualMove=false;if(!saved.done[id]){saved.done[id]=true;persist();}if(active===id)hide();}
- function show(id,msg){const moving=id==='move';if((!saved.enabled||saved.done[id])&&!(moving&&manualMove))return;if(active||(!moving&&performance.now()-last<900))return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;positionGuide(true);}
+ function show(id,msg){const moving=id==='move',route=id.startsWith('route-');if((!saved.enabled||(!route&&saved.done[id])||(route&&dismissedRoute===id))&&!(moving&&manualMove))return;if(active||(!moving&&!route&&performance.now()-last<900))return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;positionGuide(true);}
  function controls(){return mobile?'Move using the left joystick. Drag on the right side to look around.':'Use W, A, S and D to move. Drag the mouse to look around.';}
  function sync(){el('bw-toggle').textContent=saved.enabled?'Skip / disable hints':'Enable hints';el('bw-controls').textContent=controls();}
  for(const n of [root,help]) for(const type of ['pointerdown','click','keydown'])n.addEventListener(type,e=>e.stopPropagation());
  el('bw-help').onclick=()=>{panel.hidden=!panel.hidden;el('bw-help').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){hide();sync();positionGuide(true);el('bw-toggle').focus();}};
  el('bw-close').onclick=()=>{panel.hidden=true;el('bw-help').setAttribute('aria-expanded','false');el('bw-help').focus();};
- el('bw-dismiss').onclick=()=>{if(active==='tool'){if(toolCue?.key==='choose-pooter')coachButterfly=false;hide();}else if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{},movementIntro:2};manualMove=false;moveInputSeen=false;prev={...state};persist();hide();sync();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
+ el('bw-dismiss').onclick=()=>{if(active==='tool'){if(toolCue?.key==='choose-pooter')coachButterfly=false;hide();}else if(active.startsWith('route-')){dismissedRoute=active;hide();}else if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{},movementIntro:2};manualMove=false;moveInputSeen=false;dismissedRoute=null;prev={...state};persist();hide();sync();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
  el('bw-replay-move').onclick=()=>{manualMove=true;moveInputSeen=false;prev={...state};hide();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
  function showMovement(){show('move',mobile?'Slide the round control on the left upwards to walk forward.':'Press W to take a step forward.');}
  const tools={'backpack-toggle':'pack','sky-time-open':'time','field-lens':'lens','pooter-mode':'pooter','field-camera-toggle':'camera','field-tools-toggle':'climate','field-anemometer-toggle':'wind','backpack-field-map':'map','field-journal-toggle':'journal','flashlight-toggle':'light'};
@@ -47556,25 +47564,25 @@ const beginner=(()=>{
  for(const [id,key] of Object.entries({'field-tools-close':'climate','field-anemometer-close':'wind','flashlight-hud-off':'light','sky-time-close':'time'})){
    $(id)?.addEventListener('click',()=>{if(toolCue?.key.startsWith(key))hide();});
  }
- let lastRouteKey=null;
+ let lastRouteKey=null,dismissedRoute=null;
  function guideRoute(){
    const stage=boswoudBeacon.guidance();
    const key=stage?.[0]||null;
    if(key!==lastRouteKey){
-     lastRouteKey=key;
+     lastRouteKey=key;dismissedRoute=null;
      if(active.startsWith('route-')||(active==='tool'&&((boswoudBeacon.photoPending()&&['lens','camera'].includes(toolCue?.key))||(key?.startsWith('route-')&&toolCue?.key==='time'&&['route-set-evening','route-close-clock','route-set-midday','route-close-midday'].includes(key))||(toolCue?.key==='light'&&key&&key!=='route-light'))))hide();
      // Replace generic exploration tips, but do not interrupt active tool instructions.
      if(key&&active&&active!=='tool'&&active!=='move'&&active!=='look')hide();
    }
    if(!stage)return false;
    if(!active){routeTarget=stage[2]||null;show(stage[0],stage[1]);}
-   else if(active===key&&routeTarget!==(stage[2]||null)){
-     routeTarget=stage[2]||null;inlineGuide?.remove();inlineGuide=null;clearCue();positionGuide(true);
+   else if(active===key&&(routeTarget!==(stage[2]||null)||el('bw-hint-text').textContent!==stage[1])){
+     el('bw-hint-text').textContent=stage[1];routeTarget=stage[2]||null;inlineGuide?.remove();inlineGuide=null;clearCue();positionGuide(true);
    }
    return true;
  }
  function focus(f){found=f;}
- function tick(){const now=performance.now();const disabled=!playing||!app||settingsOpen||modalIds.some(id=>box(document.getElementById(id)));root.hidden=disabled;help.hidden=disabled;if(!playing||!app){wasPlaying=false;manualMove=false;lastRouteKey=null;prev=null;hide();panel.hidden=true;help.setAttribute('aria-expanded','false');return;}if(!wasPlaying){wasPlaying=true;moveInputSeen=false;prev={...state};}if(!root.hidden)positionGuide();if(root.hidden||!panel.hidden)return;
+ function tick(){const now=performance.now();const disabled=!playing||!app||settingsOpen||modalIds.some(id=>box(document.getElementById(id)));root.hidden=disabled;help.hidden=disabled;if(!playing||!app){wasPlaying=false;manualMove=false;lastRouteKey=null;dismissedRoute=null;prev=null;hide();panel.hidden=true;help.setAttribute('aria-expanded','false');return;}if(!wasPlaying){wasPlaying=true;moveInputSeen=false;prev={...state};}if(!root.hidden)positionGuide();if(root.hidden||!panel.hidden)return;
  const currentTool=toolCue?.key?.split('-')[0];
  if((currentTool==='climate'&&!fieldToolsOpen)||(currentTool==='wind'&&!fieldAnemometerOpen)||(currentTool==='time'&&$('sky-time-popover').hidden)||(currentTool==='light'&&!flashlightOn))hide();
  if(prev){
@@ -47605,7 +47613,7 @@ const beginner=(()=>{
  else if(!saved.done.light&&(skyPhase<.22||skyPhase>.79))next=['light','It is getting dark. Use the Flashlight in your Backpack.'];
  if(next?.[0]!==context){context=next?.[0];contextSince=now;}if(next&&now-contextSince>1400)show(...next);
  }
- sync();return {tick,focus,butterflyTapped,usedTool,subjectTapped:()=>{if(active==='tool'||active.startsWith('route-'))hide();},photoSaved:()=>{if(active.startsWith('route-')||toolCue?.key==='camera')hide();},releasedButterfly:()=>{if(toolCue?.key?.startsWith('pooter'))hide();}};
+ sync();return {tick,focus,butterflyTapped,usedTool,subjectTapped:()=>{if(active==='tool'||active.startsWith('route-')||active==='look')hide();if(!root.hidden&&panel.hidden)guideRoute();},photoSaved:()=>{if(active.startsWith('route-')||toolCue?.key==='camera')hide();},releasedButterfly:()=>{if(toolCue?.key?.startsWith('pooter'))hide();}};
 })();
 })();
 </script></body></html>
