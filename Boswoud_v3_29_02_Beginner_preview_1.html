@@ -510,6 +510,7 @@ body.boswoud-has-keyboard #backpack-items .bp-tool-tile[data-shortcut]::after{
 #bw-backpack-tip{position:sticky;top:0;z-index:3;margin:0 0 8px;padding:8px 9px;background:#183429;color:#fff2c8;border:1px solid #d9c98e;font-size:13px;line-height:1.35}
 #backpack-panel .bw-pack-target{outline:2px solid #fff0a1;outline-offset:-3px}
 #flashlight-hud{top:var(--bw-torch-top,116px)}
+body:has(#sky-time-popover:not([hidden])) #flashlight-hud{display:none!important}
 .bw-inline-tool{margin:5px 0;padding:5px 7px;border-radius:6px;background:#15271f;color:#fff2c8;font:600 11px/1.35 system-ui;text-shadow:none}
 #bw-hint p{margin:0}
 #bw-hint{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
