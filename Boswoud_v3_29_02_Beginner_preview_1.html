@@ -473,7 +473,8 @@ body.boswoud-has-keyboard #backpack-items .bp-tool-tile[data-shortcut]::after{
 </style><style>
 #bw-beginner{position:fixed;inset:0;z-index:18;color:#edf2dc;font:15px/1.4 system-ui;pointer-events:none}
 #bw-help[hidden],#bw-beginner [hidden],#bw-beginner[hidden]{display:none!important}
-#bw-help{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;box-sizing:border-box;border:1px solid #b7cba37f;border-radius:11px;background:#153528ef;color:#f4f4db;font:700 24px/1 system-ui;pointer-events:auto;touch-action:manipulation;cursor:pointer;box-shadow:0 3px 12px #0004}
+#bw-help{position:fixed;z-index:12;top:21px;right:79px;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;box-sizing:border-box;border:1px solid #b7cba37f;border-radius:11px;background:#153528ef;color:#f4f4db;font:700 24px/1 system-ui;pointer-events:auto;touch-action:manipulation;cursor:pointer;box-shadow:0 3px 12px #0004}
+@media(max-width:570px){#bw-help{top:16px;right:72px}}
 #bw-help[aria-expanded=true]{background:#375842;border-color:#dcebb8}
 #bw-help:focus-visible,#bw-beginner button:focus-visible{outline:2px solid #dfedab;outline-offset:2px}
 #bw-beginner button{background:#173e34;color:#edf2dc;border:1px solid #adc9a1;border-radius:8px;padding:6px 10px;min-height:44px;font:inherit;cursor:pointer;touch-action:manipulation}
@@ -47194,9 +47195,9 @@ const beginner=(()=>{
  const root=document.createElement('aside');root.id='bw-beginner';root.hidden=true;
  root.innerHTML='<section id="bw-hint" hidden aria-label="Field guide hint"><p id="bw-hint-text" role="status" aria-live="polite"></p><button id="bw-dismiss" type="button" aria-label="Dismiss hint" title="Dismiss hint">×</button></section><section id="bw-help-panel" hidden aria-label="Beginner help"><strong>Explore at your own pace</strong><p id="bw-controls"></p><p>Backpack: choose a tool. Hourglass: change time of day. Aim at a plant or animal to see its name. Use the journal to review sightings.</p><button id="bw-toggle" type="button"></button> <button id="bw-replay-move" type="button">Replay movement hint</button> <button id="bw-restart" type="button">Restart all hints</button> <button id="bw-close" type="button">Close</button></section><svg id="bw-arrow" viewBox="0 0 29 29" aria-hidden="true" hidden><path d="M14.5 3v20m-8-8 8 8 8-8" fill="none" stroke="#fff4b6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="bw-pulse" aria-hidden="true" hidden></span><span id="bw-stick-demo" aria-hidden="true" hidden>↑</span>';
  const help=document.createElement('button');help.id='bw-help';help.type='button';help.hidden=true;help.textContent='?';help.title='Help and hints';help.setAttribute('aria-label','Help and hints');help.setAttribute('aria-controls','bw-help-panel');help.setAttribute('aria-expanded','false');
- document.getElementById('sky-clock-bar').append(help);document.body.append(root);
+ document.getElementById('settings-toggle').before(help);document.body.append(root);
  const el=id=>id==='bw-help'?help:root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel'),arrow=el('bw-arrow'),pulse=el('bw-pulse'),ghost=el('bw-stick-demo');let active='',last=-Infinity,prev=null,context=null,contextSince=0,found=null,wasPlaying=false,manualMove=false,moveInputSeen=false;
- const obstacles=['#hud','#settings-toggle','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label','#field-map-panel','#bw-beacon-label'].map(id=>document.querySelector(id)).filter(Boolean);
+ const obstacles=['#hud','#settings-toggle','#bw-help','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label','#field-map-panel','#bw-beacon-label'].map(id=>document.querySelector(id)).filter(Boolean);
  const modalIds=['field-journal','settings-overlay'];
  const targetIds={move:'.joystick',time:'#sky-time-open',pack:'#backpack-toggle',pooter:'#backpack-toggle',camera:'#backpack-toggle',lens:'#backpack-toggle',climate:'#backpack-toggle',wind:'#backpack-toggle',light:'#backpack-toggle'};
  let lastLayout=-Infinity, cueStart=null, cueTimer=0,toolCue=null,coachButterfly=false,inlineGuide=null;
@@ -47235,7 +47236,7 @@ const beginner=(()=>{
    }
    const placementBlocks=marker?[...blocks,marker]:blocks;
    const w=shown.offsetWidth,h=shown.offsetHeight;
-   const anchor=marker||target;
+   const anchor=shown===panel?box(help):marker||target;
    const cx=anchor?(anchor.left+anchor.right)/2:vw/2,cy=anchor?(anchor.top+anchor.bottom)/2:30;
    const xs=[cx-w/2,(vw-w)/2,gap,vw-w-gap,...placementBlocks.flatMap(r=>[r.left-w-gap,r.right+gap])].map(x=>Math.max(gap,Math.min(vw-w-gap,x)));
    const ys=[gap,78,112,cy-h/2,...placementBlocks.flatMap(r=>[r.bottom+gap,r.top-h-gap]),(vh-h)/2,vh-h-gap];
