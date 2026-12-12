@@ -470,7 +470,31 @@ body.boswoud-has-keyboard #backpack-items .bp-tool-tile[data-shortcut]::after{
 #sky-time-popover .sky-popover-ticks{display:flex;justify-content:space-between;gap:2px;color:#b8c9b1;font:9px/1.5 ui-monospace,monospace;margin-top:1px}
 #sky-time-popover p{font-size:11px;color:#b5c7b3;margin:11px 0 0}
 @media(max-width:600px){#sky-clock-bar{gap:6px}#sky-time-open{min-width:44px;min-height:44px}#sky-time-popover{width:min(290px,calc(100vw - 32px));padding:15px}}
-</style><style>#bw-beginner{position:fixed;left:12px;bottom: max(12px,env(safe-area-inset-bottom));z-index:18;color:#edf2dc;font:14px/1.45 system-ui;max-width:min(340px,calc(100vw - 24px));pointer-events:none}#bw-beginner button{pointer-events:auto;background:#173e34;color:#edf2dc;border:1px solid #adc9a1;border-radius:9px;padding:10px;min-height:44px;font:inherit;cursor:pointer}#bw-hint,#bw-help-panel{pointer-events:auto;background:#10291ff5;border:1px solid #adc9a1;border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 4px 16px #0008}#bw-beginner [hidden]{display:none!important}#bw-help-panel{max-height:55dvh;overflow:auto;touch-action:pan-y}#bw-beginner button:focus-visible{outline:2px solid #dfedab}#bw-hint p{margin:4px 0 8px}@media(pointer:coarse){#bw-beginner{left:50%;transform:translateX(-50%);bottom: max(12px,env(safe-area-inset-bottom));width:min(300px,70vw);text-align:center}#bw-hint{font-size:13px}}</style></head><body><div id="boswoud-loading" role="status" aria-live="polite" aria-atomic="true">
+</style><style>
+#bw-beginner{position:fixed;inset:0;z-index:18;color:#edf2dc;font:15px/1.4 system-ui;pointer-events:none}
+#bw-help[hidden],#bw-beginner [hidden],#bw-beginner[hidden]{display:none!important}
+#bw-help{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;box-sizing:border-box;border:1px solid #b7cba37f;border-radius:11px;background:#153528ef;color:#f4f4db;font:700 24px/1 system-ui;pointer-events:auto;touch-action:manipulation;cursor:pointer;box-shadow:0 3px 12px #0004}
+#bw-help[aria-expanded=true]{background:#375842;border-color:#dcebb8}
+#bw-help:focus-visible,#bw-beginner button:focus-visible{outline:2px solid #dfedab;outline-offset:2px}
+#bw-beginner button{background:#173e34;color:#edf2dc;border:1px solid #adc9a1;border-radius:8px;padding:6px 10px;min-height:44px;font:inherit;cursor:pointer;touch-action:manipulation}
+#bw-hint,#bw-help-panel{box-sizing:border-box;position:absolute;top:0;left:0;width:min(350px,calc(100% - 28px));margin:0;padding:11px 13px;background:#10291ff5;border:1px solid #adc9a1;border-radius:12px;box-shadow:0 4px 16px #0007;visibility:hidden;pointer-events:none}
+#bw-hint[data-positioned],#bw-help-panel[data-positioned]{visibility:visible}
+#bw-hint p{margin:0}
+#bw-hint{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#bw-hint[data-positioned] button,#bw-help-panel[data-positioned]{pointer-events:auto}
+#bw-dismiss{min-width:44px}
+#bw-help-panel{max-height:min(285px,calc(100dvh - 114px));overflow:auto;touch-action:pan-y}
+#bw-help-panel p{margin:8px 0}
+#bw-help-panel button{margin:2px 0}
+#bw-arrow{position:absolute;width:29px;height:29px;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #000)}
+#bw-pulse,#bw-stick-demo{position:absolute;box-sizing:border-box;pointer-events:none}
+#bw-pulse{outline:3px solid #fff4b6;outline-offset:2px;border-radius:12px;box-shadow:0 0 12px #f7dfa66b;animation:bw-pulse 1s ease-in-out 3}
+#bw-stick-demo{width:33px;height:33px;border:2px solid #fff4b6;border-radius:50%;background:#ead88b72;color:#191e0a;text-align:center;font:700 24px/28px system-ui;animation:bw-stick-forward 1s ease-in-out 3}
+@keyframes bw-pulse{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes bw-stick-forward{0%,100%{transform:translateY(0);opacity:.45}48%,67%{transform:translateY(var(--bw-stick-distance,-29px));opacity:1}}
+@media(prefers-reduced-motion:reduce){#bw-pulse{animation:none}#bw-stick-demo{animation:none;transform:translateY(var(--bw-stick-distance,-29px))}}
+@media(max-width:420px){#bw-hint{font-size:14px;gap:6px;padding:8px 9px}}
+</style></head><body><div id="boswoud-loading" role="status" aria-live="polite" aria-atomic="true">
   <svg class="bw-loading-tree-line" viewBox="0 0 900 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <path d="M0 250V151Q77 95 165 157Q250 111 333 155Q438 109 532 156Q623 89 727 147Q816 112 900 161V250Z" fill="#0b2219" opacity=".72"/>
     <g fill="none" stroke="#254d37" stroke-linecap="round" opacity=".87">
@@ -47036,25 +47060,90 @@ window.__FOREST_DIAGNOSTICS__={music:BoswoudMusic.diagnostics,rainAudio:BoswoudM
 // Beginner mode, independent of world simulation and field equipment.
 const beginner=(()=>{
  const key='boswoud.regular.beginner.v1';let saved={enabled:true,done:{}};try{const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v.enabled==='boolean'&&v.done)saved=v;}catch(e){}
- const root=document.createElement('aside');root.id='bw-beginner';root.hidden=true;root.innerHTML='<section id="bw-hint" hidden><strong>Field guide</strong><p id="bw-hint-text" role="status" aria-live="polite"></p><button id="bw-dismiss">Dismiss</button></section><section id="bw-help-panel" hidden aria-label="Beginner help"><strong>Explore at your own pace</strong><p id="bw-controls"></p><p>Backpack: choose a tool. Hourglass: change time of day. Aim at a plant or animal to see its name. Use the journal to review sightings.</p><button id="bw-toggle"></button> <button id="bw-restart">Restart hints</button> <button id="bw-close">Close</button></section><button id="bw-help" aria-expanded="false">Help / hints</button>';document.body.append(root);
- const el=id=>root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel');let active='',last=0,prev=null,entered=0,context=null,contextSince=0,found=null,wasPlaying=false;
+ const root=document.createElement('aside');root.id='bw-beginner';root.hidden=true;
+ root.innerHTML='<section id="bw-hint" hidden aria-label="Field guide hint"><p id="bw-hint-text" role="status" aria-live="polite"></p><button id="bw-dismiss" type="button" aria-label="Dismiss hint" title="Dismiss hint">×</button></section><section id="bw-help-panel" hidden aria-label="Beginner help"><strong>Explore at your own pace</strong><p id="bw-controls"></p><p>Backpack: choose a tool. Hourglass: change time of day. Aim at a plant or animal to see its name. Use the journal to review sightings.</p><button id="bw-toggle" type="button"></button> <button id="bw-restart" type="button">Restart hints</button> <button id="bw-close" type="button">Close</button></section><svg id="bw-arrow" viewBox="0 0 29 29" aria-hidden="true" hidden><path d="M14.5 3v20m-8-8 8 8 8-8" fill="none" stroke="#fff4b6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="bw-pulse" aria-hidden="true" hidden></span><span id="bw-stick-demo" aria-hidden="true" hidden>↑</span>';
+ const help=document.createElement('button');help.id='bw-help';help.type='button';help.hidden=true;help.textContent='?';help.title='Help and hints';help.setAttribute('aria-label','Help and hints');help.setAttribute('aria-controls','bw-help-panel');help.setAttribute('aria-expanded','false');
+ document.getElementById('sky-clock-bar').append(help);document.body.append(root);
+ const el=id=>id==='bw-help'?help:root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel'),arrow=el('bw-arrow'),pulse=el('bw-pulse'),ghost=el('bw-stick-demo');let active='',last=0,prev=null,entered=0,context=null,contextSince=0,found=null,wasPlaying=false;
+ const obstacles=['#hud','#settings-toggle','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label'].map(id=>document.querySelector(id)).filter(Boolean);
+ const modalIds=['field-journal','settings-overlay'];
+ const targetIds={move:'.joystick',time:'#sky-time-open',pack:'#backpack-toggle',pooter:'#backpack-toggle',camera:'#backpack-toggle',lens:'#backpack-toggle',climate:'#backpack-toggle',wind:'#backpack-toggle',light:'#backpack-toggle'};
+ let lastLayout=-Infinity, cueStart=null, cueTimer=0;
+ function clearCue(){clearTimeout(cueTimer);cueStart=null;pulse.hidden=true;ghost.hidden=true;}
+ function hideCue(){pulse.hidden=true;ghost.hidden=true;}
+ function animateCue(target,now){
+   if(!target){hideCue();return;}
+   if(cueStart===null){cueStart=now;cueTimer=setTimeout(hideCue,3000);}
+   if(now-cueStart>=3000){hideCue();return;}
+   pulse.style.left=target.left+'px';pulse.style.top=target.top+'px';pulse.style.width=target.width+'px';pulse.style.height=target.height+'px';
+   pulse.style.borderRadius=active==='move'?'50%':'12px';pulse.hidden=false;
+   if(active==='move'){
+     ghost.style.left=(target.left+target.width/2-16.5)+'px';ghost.style.top=(target.top+target.height/2-16.5)+'px';
+     ghost.style.setProperty('--bw-stick-distance',-Math.min(32,Math.round(target.height*.29))+'px');ghost.hidden=false;
+   }
+ }
+ function box(e){if(!e||e.hidden||e.closest('[hidden],.hidden')||getComputedStyle(e).visibility!=='visible')return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null;}
+ function overlap(r,b,g=8){return r.left<b.right+g&&r.right>b.left-g&&r.top<b.bottom+g&&r.bottom>b.top-g;}
+ function positionGuide(force=false){
+   const now=performance.now();if(!force&&now-lastLayout<120)return;lastLayout=now;
+   const shown=panel.hidden?hint:panel;
+   if(root.hidden||shown.hidden){arrow.setAttribute('hidden','');hideCue();return;}
+   const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight,gap=12;
+   const blocks=obstacles.map(box).filter(Boolean);
+   const target=shown===hint&&(active!=='move'||mobile)&&targetIds[active]&&box(document.querySelector(targetIds[active]));
+   const placementBlocks=[...blocks];
+   if(target&&active==='time')placementBlocks.push({left:target.left,top:target.bottom,right:target.right,bottom:target.bottom+35});
+   const w=shown.offsetWidth,h=shown.offsetHeight;
+   const xs=[(vw-w)/2,gap,vw-w-gap,...blocks.flatMap(r=>[r.left-w-gap,r.right+gap])];
+   const ys=[gap,78,112,...blocks.map(r=>r.bottom+gap),(vh-h)/2,vh-h-gap].sort((a,b)=>a-b);
+   let pos=null;
+   for(const y of ys){
+     if(y<gap||y+h>vh-gap)continue;
+     for(const x of xs){
+       if(x<gap||x+w>vw-gap)continue;
+       const r={left:x,top:y,right:x+w,bottom:y+h};
+       if(!placementBlocks.some(b=>overlap(r,b))){pos=r;break;}
+     }
+     if(pos)break;
+   }
+   shown.toggleAttribute('data-positioned',Boolean(pos));
+   arrow.setAttribute('hidden','');
+   if(!pos){hideCue();return;}
+   shown.style.left=pos.left+'px';shown.style.top=pos.top+'px';
+   animateCue(target,now);
+   if(!target)return;
+   const cx=(target.left+target.right)/2,cy=(target.top+target.bottom)/2;
+   let choices=[
+     [cx-14.5,target.top-34,0],
+     [cx-14.5,target.bottom+5,180],
+     [target.left-34,cy-14.5,-90],
+     [target.right+5,cy-14.5,90],
+   ];
+   if(active==='time')choices=[choices[1],choices[2],choices[3]];
+   const surrounding=blocks;
+   for(const [x,y,a] of choices){
+     const r={left:x,top:y,right:x+29,bottom:y+29};
+     if(x<0||x+29>vw||y<0||y+29>vh||[pos,...surrounding].some(b=>overlap(r,b,3)))continue;
+     arrow.style.left=x+'px';arrow.style.top=y+'px';arrow.style.transform='rotate('+a+'deg)';arrow.removeAttribute('hidden');break;
+   }
+ }
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(saved));}catch(e){}};
- function hide(){hint.hidden=true;active='';last=performance.now();}
+ function hide(){hint.hidden=true;hint.removeAttribute('data-positioned');arrow.setAttribute('hidden','');clearCue();active='';last=performance.now();}
  function done(id){if(!saved.done[id]){saved.done[id]=true;persist();}if(active===id)hide();}
- function show(id,msg){if(!saved.enabled||saved.done[id]||active||performance.now()-last<4500)return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;}
+ function show(id,msg){if(!saved.enabled||saved.done[id]||active||performance.now()-last<4500)return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;positionGuide(true);}
  function controls(){return mobile?'Move using the left joystick. Drag on the right side to look around.':'Use W A S D or arrow keys to walk. Drag the mouse to look around.';}
  function sync(){el('bw-toggle').textContent=saved.enabled?'Skip / disable hints':'Enable hints';el('bw-controls').textContent=controls();}
- root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('click',e=>e.stopPropagation());root.addEventListener('keydown',e=>e.stopPropagation());
- el('bw-help').onclick=()=>{panel.hidden=!panel.hidden;el('bw-help').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){hide();sync();el('bw-toggle').focus();}};
+ for(const n of [root,help]) for(const type of ['pointerdown','click','keydown'])n.addEventListener(type,e=>e.stopPropagation());
+ el('bw-help').onclick=()=>{panel.hidden=!panel.hidden;el('bw-help').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){hide();sync();positionGuide(true);el('bw-toggle').focus();}};
  el('bw-close').onclick=()=>{panel.hidden=true;el('bw-help').setAttribute('aria-expanded','false');el('bw-help').focus();};
  el('bw-dismiss').onclick=()=>{if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{}};persist();hide();sync();panel.hidden=true;el('bw-help').setAttribute('aria-expanded','false');};
  const tools={'backpack-toggle':'pack','sky-time-open':'time','field-lens':'lens','pooter-mode':'pooter','field-camera-toggle':'camera','field-tools-toggle':'climate','field-anemometer-toggle':'wind','backpack-field-map':'map','field-journal-toggle':'journal','flashlight-toggle':'light'};
  for(const [id,k] of Object.entries(tools))document.getElementById(id)?.addEventListener('click',()=>{if(k==='pack'||k==='time')done(k);else if(k!=='pooter')done(k);});
  function focus(f){found=f;}
- function tick(){const now=performance.now();root.hidden=!playing||!app||settingsOpen;if(!playing||!app){wasPlaying=false;prev=null;hide();panel.hidden=true;return;}if(!wasPlaying){wasPlaying=true;entered=now;prev={...state};}if(root.hidden||!panel.hidden)return;
+ function tick(){const now=performance.now();const disabled=!playing||!app||settingsOpen||modalIds.some(id=>box(document.getElementById(id)));root.hidden=disabled;help.hidden=disabled;if(!playing||!app){wasPlaying=false;prev=null;hide();panel.hidden=true;help.setAttribute('aria-expanded','false');return;}if(!wasPlaying){wasPlaying=true;entered=now;prev={...state};}if(!root.hidden)positionGuide();if(root.hidden||!panel.hidden)return;
  if(prev){if(Math.hypot(state.x-prev.x,state.z-prev.z)>.5)done('move');if(Math.abs(state.yaw-prev.yaw)+Math.abs(state.pitch-prev.pitch)>.15)done('look');}if(pooterActive&&fieldSpecimens.length>0)done('pooter');
  if(now-entered<1800)return;
- if(!saved.done.move){show('move',mobile?'Use the left joystick to take a few steps.':'Press W to walk forward. A, S and D move you sideways or backwards.');return;}
+ if(!saved.done.move){show('move',mobile?'Slide the round control on the left upwards to walk forward.':'Press W to walk forward. A, S and D move you sideways or backwards.');return;}
  if(!saved.done.look){show('look',mobile?'Drag on the right side of the screen to look around.':'Drag your mouse to look around the forest.');return;}
  if(!saved.done.pack){show('pack','Open your Backpack to discover your field instruments.');return;}
  if(!saved.done.time){show('time','Tap the hourglass next to the clock to change the time of day.');return;}
