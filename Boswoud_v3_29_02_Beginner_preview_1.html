@@ -535,6 +535,9 @@ body:has(#sky-time-popover:not([hidden])) #flashlight-hud{display:none!important
 #bw-stick-demo{width:33px;height:33px;border:2px solid #fff4b6;border-radius:50%;background:#ead88b72;color:#191e0a;text-align:center;font:700 24px/28px system-ui;animation:bw-stick-forward 1.75s ease-in-out infinite}
 @keyframes bw-pulse{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes bw-stick-forward{0%,100%{transform:translateY(0);opacity:.85}35%,65%{transform:translateY(var(--bw-stick-distance,-29px));opacity:1}}
+#bw-stick-demo.bw-turn-demo{animation-name:bw-turn-right}
+@keyframes bw-turn-right{0%,16%{opacity:0;transform:translateX(-18px)}28%{opacity:1}68%{opacity:1;transform:translateX(24px)}85%,100%{opacity:0;transform:translateX(24px)}}
+@media(prefers-reduced-motion:reduce){#bw-stick-demo.bw-turn-demo{animation:none;transform:none}}
 @media(prefers-reduced-motion:reduce){#bw-pulse{animation:none}#bw-stick-demo{animation:none;transform:translateY(var(--bw-stick-distance,-29px))}}
 @media(max-width:420px){#bw-hint{font-size:14px;gap:6px;padding:8px 9px}}
 </style></head><body><div id="boswoud-loading" role="status" aria-live="polite" aria-atomic="true">
@@ -47384,12 +47387,12 @@ const boswoudBeacon=(()=>{
 })();
 // Beginner mode, independent of world simulation and field equipment.
 const beginner=(()=>{
- const key='boswoud.regular.beginner.v1';let saved={enabled:true,done:{},movementIntro:2};try{const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v.enabled==='boolean'&&v.done){saved=v;if(saved.movementIntro!==2){delete saved.done.move;saved.movementIntro=2;}}}catch(e){}
+ const key='boswoud.regular.beginner.v1';let saved={enabled:true,done:{},movementIntro:3};try{const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v.enabled==='boolean'&&v.done){saved=v;if(saved.movementIntro!==3){delete saved.done.move;delete saved.done.look;saved.movementIntro=3;}}}catch(e){}
  const root=document.createElement('aside');root.id='bw-beginner';root.hidden=true;
- root.innerHTML='<section id="bw-hint" hidden aria-label="Field guide hint"><p id="bw-hint-text" role="status" aria-live="polite"></p><button id="bw-dismiss" type="button" aria-label="Dismiss hint" title="Dismiss hint">×</button></section><section id="bw-help-panel" hidden aria-label="Beginner help"><strong>Explore at your own pace</strong><p id="bw-controls"></p><p>Backpack: choose a tool. Hourglass: change time of day. Aim at a plant or animal to see its name. Use the journal to review sightings.</p><button id="bw-toggle" type="button"></button> <button id="bw-replay-move" type="button">Replay movement hint</button> <button id="bw-restart" type="button">Restart all hints</button> <button id="bw-close" type="button">Close</button></section><svg id="bw-arrow" viewBox="0 0 29 29" aria-hidden="true" hidden><path d="M14.5 3v20m-8-8 8 8 8-8" fill="none" stroke="#fff4b6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="bw-pulse" aria-hidden="true" hidden></span><span id="bw-stick-demo" aria-hidden="true" hidden>↑</span>';
+ root.innerHTML='<section id="bw-hint" hidden aria-label="Field guide hint"><p id="bw-hint-text" role="status" aria-live="polite"></p><button id="bw-dismiss" type="button" aria-label="Dismiss hint" title="Dismiss hint">×</button></section><section id="bw-help-panel" hidden aria-label="Beginner help"><strong>Explore at your own pace</strong><p id="bw-controls"></p><p>Backpack: choose a tool. Hourglass: change time of day. Aim at a plant or animal to see its name. Use the journal to review sightings.</p><button id="bw-toggle" type="button"></button> <button id="bw-replay-move" type="button">Replay walking and turning</button> <button id="bw-restart" type="button">Restart all hints</button> <button id="bw-close" type="button">Close</button></section><svg id="bw-arrow" viewBox="0 0 29 29" aria-hidden="true" hidden><path d="M14.5 3v20m-8-8 8 8 8-8" fill="none" stroke="#fff4b6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="bw-pulse" aria-hidden="true" hidden></span><span id="bw-stick-demo" aria-hidden="true" hidden>↑</span>';
  const help=document.createElement('button');help.id='bw-help';help.type='button';help.hidden=true;help.textContent='?';help.title='Help and hints';help.setAttribute('aria-label','Help and hints');help.setAttribute('aria-controls','bw-help-panel');help.setAttribute('aria-expanded','false');
  document.getElementById('settings-toggle').before(help);document.body.append(root);
- const el=id=>id==='bw-help'?help:root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel'),arrow=el('bw-arrow'),pulse=el('bw-pulse'),ghost=el('bw-stick-demo');let active='',last=-Infinity,prev=null,context=null,contextSince=0,found=null,wasPlaying=false,manualMove=false,moveInputSeen=false;
+ const el=id=>id==='bw-help'?help:root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel'),arrow=el('bw-arrow'),pulse=el('bw-pulse'),ghost=el('bw-stick-demo');let active='',last=-Infinity,prev=null,context=null,contextSince=0,found=null,wasPlaying=false,manualMove=false,manualLook=false,moveInputSeen=false;
  const obstacles=['#hud','#settings-toggle','#bw-help','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#specimen-jar','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label','#field-map-panel','#field-photos','#lens-circle','#bw-beacon-label'].map(id=>document.querySelector(id)).filter(Boolean);
  const modalIds=['field-journal','settings-overlay'];
  const targetIds={move:'.joystick',time:'#sky-time-open',pack:'#backpack-toggle',pooter:'#backpack-toggle',camera:'#backpack-toggle',lens:'#backpack-toggle',climate:'#backpack-toggle',wind:'#backpack-toggle',light:'#backpack-toggle'};
@@ -47424,8 +47427,13 @@ const beginner=(()=>{
    pulse.style.left=target.left+'px';pulse.style.top=target.top+'px';pulse.style.width=target.width+'px';pulse.style.height=target.height+'px';
    pulse.style.borderRadius=active==='move'?'50%':'12px';pulse.hidden=pulseEnded;
    if(active==='move'){
+     ghost.classList.remove('bw-turn-demo');ghost.textContent='↑';
      ghost.style.left=(target.left+target.width/2-16.5)+'px';ghost.style.top=(target.top+target.height/2-16.5)+'px';
      ghost.style.setProperty('--bw-stick-distance',-Math.min(32,Math.round(target.height*.29))+'px');ghost.hidden=false;
+   }else if(active==='look'&&mobile){
+     ghost.classList.add('bw-turn-demo');ghost.textContent='→';
+     ghost.style.left=(target.left+target.width/2-16.5)+'px';
+     ghost.style.top=(target.top+target.height/2-16.5)+'px';ghost.hidden=false;
    }
  }
  function box(e){if(!e||e.hidden||e.closest('[hidden],.hidden')||getComputedStyle(e).visibility!=='visible')return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null;}
@@ -47441,7 +47449,9 @@ const beginner=(()=>{
    if(putTipInPack(targetSelector)){
      hint.removeAttribute('data-positioned');arrow.setAttribute('hidden','');hideCue();inlineGuide?.remove();inlineGuide=null;return;
    }
-   const target=shown===hint&&(active!=='move'||mobile)&&targetSelector&&box(document.querySelector(targetSelector));
+   const turnCue=shown===hint&&active==='look'&&mobile?{left:vw*.70,right:vw*.70+64,top:vh*.50-26,bottom:vh*.50+26,width:64,height:52}:null;
+   if(turnCue)blocks.push(turnCue);
+   const target=turnCue||(shown===hint&&(active!=='move'||mobile)&&targetSelector&&box(document.querySelector(targetSelector)));
    let marker=null;
    if(target){
      const cx=(target.left+target.right)/2,cy=(target.top+target.bottom)/2;
@@ -47485,16 +47495,17 @@ const beginner=(()=>{
 
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(saved));}catch(e){}};
  function hide(){clearPackTip();hint.hidden=true;hint.removeAttribute('data-positioned');arrow.setAttribute('hidden','');clearCue();active='';toolCue=null;routeTarget=null;inlineGuide?.remove();inlineGuide=null;last=performance.now();}
- function done(id){if(id==='move')manualMove=false;if(!saved.done[id]){saved.done[id]=true;persist();}if(active===id)hide();}
- function show(id,msg){const moving=id==='move',route=id.startsWith('route-');if((!saved.enabled||(!route&&saved.done[id])||(route&&dismissedRoute===id))&&!(moving&&manualMove))return;if(active||(!moving&&!route&&performance.now()-last<900))return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;positionGuide(true);}
- function controls(){return mobile?'Move using the left joystick. Drag on the right side to look around.':'Use W, A, S and D to move. Drag the mouse to look around.';}
+ function done(id){if(id==='move')manualMove=false;if(id==='look')manualLook=false;if(!saved.done[id]){saved.done[id]=true;persist();}if(active===id)hide();}
+ function show(id,msg){const moving=id==='move',turning=id==='look',route=id.startsWith('route-');if((!saved.enabled||(!route&&saved.done[id])||(route&&dismissedRoute===id))&&!(moving&&manualMove)&&!(turning&&manualLook))return;if(active||(!moving&&!turning&&!route&&performance.now()-last<900))return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;positionGuide(true);}
+ function controls(){return mobile?'Move using the left joystick. Drag on the right side to look around.':'Use W, A, S and D to move. Hold the right mouse button and move the mouse to look around.';}
  function sync(){el('bw-toggle').textContent=saved.enabled?'Skip / disable hints':'Enable hints';el('bw-controls').textContent=controls();}
  for(const n of [root,help]) for(const type of ['pointerdown','click','keydown'])n.addEventListener(type,e=>e.stopPropagation());
  el('bw-help').onclick=()=>{panel.hidden=!panel.hidden;el('bw-help').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){hide();sync();positionGuide(true);el('bw-toggle').focus();}};
  el('bw-close').onclick=()=>{panel.hidden=true;el('bw-help').setAttribute('aria-expanded','false');el('bw-help').focus();};
- el('bw-dismiss').onclick=()=>{if(active==='tool'){if(toolCue?.key==='choose-pooter')coachButterfly=false;hide();}else if(active.startsWith('route-')){dismissedRoute=active;hide();}else if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{},movementIntro:2};manualMove=false;moveInputSeen=false;dismissedRoute=null;prev={...state};persist();hide();sync();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
- el('bw-replay-move').onclick=()=>{manualMove=true;moveInputSeen=false;prev={...state};hide();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
- function showMovement(){show('move',mobile?'Slide the round control on the left upwards to walk forward.':'Press W to take a step forward.');}
+ el('bw-dismiss').onclick=()=>{if(active==='tool'){if(toolCue?.key==='choose-pooter')coachButterfly=false;hide();}else if(active.startsWith('route-')){dismissedRoute=active;hide();}else if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{},movementIntro:3};manualMove=false;manualLook=false;moveInputSeen=false;dismissedRoute=null;prev={...state};persist();hide();sync();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
+ el('bw-replay-move').onclick=()=>{manualMove=true;manualLook=true;moveInputSeen=false;prev={...state};hide();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
+ function showMovement(){show('move',mobile?'Walk: Put your thumb on the round control at the bottom left. Slide it up and hold to walk forward. Let go to stop.':'Walk: Hold down W to walk forward. Let go of the key to stop.');}
+ function showTurning(){show('look',mobile?'Turn: Put a finger on the right half of the forest view. Slide it sideways to turn and look around.':'Turn: Hold down the right mouse button over the forest. Move the mouse sideways to look around, then let go.');}
  const tools={'backpack-toggle':'pack','sky-time-open':'time','field-lens':'lens','pooter-mode':'pooter','field-camera-toggle':'camera','field-tools-toggle':'climate','field-anemometer-toggle':'wind','backpack-field-map':'map','field-journal-toggle':'journal','flashlight-toggle':'light'};
  for(const [id,k] of Object.entries(tools))document.getElementById(id)?.addEventListener('click',()=>{if(k==='pack'||k==='time')done(k);else if(k!=='pooter')done(k);});
  function toolTip(key,text,target=null){
@@ -47582,7 +47593,7 @@ const beginner=(()=>{
    return true;
  }
  function focus(f){found=f;}
- function tick(){const now=performance.now();const disabled=!playing||!app||settingsOpen||modalIds.some(id=>box(document.getElementById(id)));root.hidden=disabled;help.hidden=disabled;if(!playing||!app){wasPlaying=false;manualMove=false;lastRouteKey=null;dismissedRoute=null;prev=null;hide();panel.hidden=true;help.setAttribute('aria-expanded','false');return;}if(!wasPlaying){wasPlaying=true;moveInputSeen=false;prev={...state};}if(!root.hidden)positionGuide();if(root.hidden||!panel.hidden)return;
+ function tick(){const now=performance.now();const disabled=!playing||!app||settingsOpen||modalIds.some(id=>box(document.getElementById(id)));root.hidden=disabled;help.hidden=disabled;if(!playing||!app){wasPlaying=false;manualMove=false;manualLook=false;lastRouteKey=null;dismissedRoute=null;prev=null;hide();panel.hidden=true;help.setAttribute('aria-expanded','false');return;}if(!wasPlaying){wasPlaying=true;moveInputSeen=false;prev={...state};}if(!root.hidden)positionGuide();if(root.hidden||!panel.hidden)return;
  const currentTool=toolCue?.key?.split('-')[0];
  if((currentTool==='climate'&&!fieldToolsOpen)||(currentTool==='wind'&&!fieldAnemometerOpen)||(currentTool==='time'&&$('sky-time-popover').hidden)||(currentTool==='light'&&!flashlightOn))hide();
  if(prev){
@@ -47592,15 +47603,14 @@ const beginner=(()=>{
      if(moveInputSeen&&Math.hypot(state.x-prev.x,state.z-prev.z)>.25)done('move');
      else if(!moveInputSeen){prev.x=state.x;prev.z=state.z;}
    }
-   if(Math.abs(state.yaw-prev.yaw)+Math.abs(state.pitch-prev.pitch)>.15)done('look');
+   if(active==='look'&&Math.abs(state.yaw-prev.yaw)>.12)done('look');
+   else if(active!=='look')prev.yaw=state.yaw;
  }
  if(pooterActive&&fieldSpecimens.length>0)done('pooter');
  if(manualMove||(saved.enabled&&!saved.done.move)){showMovement();return;}
+ if(manualLook||(saved.enabled&&!saved.done.look)){showTurning();return;}
  if(guideRoute())return;
- if(!boswoudBeacon.complete()){
-   if(!saved.done.look)show('look',mobile?'Drag on the right side of the screen to look around.':'Drag your mouse to look around the forest.');
-   return;
- }
+ if(!boswoudBeacon.complete())return;
  // Optional prompts resume only in free exploration, after all guided stops.
  if(backpackOpen||fieldToolsOpen||fieldAnemometerOpen||!$('sky-time-popover').hidden)return;
  let next=null;const f=found;
