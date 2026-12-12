@@ -46582,9 +46582,15 @@ function interactWithAnimalAt(clientX,clientY){
   if(!pick?.creature||pick.distance>(pick.kind==='butterfly'?10:pick.kind==='arachnid'?7.5:pick.kind==='webfauna'?8.5:10))return false;
   const macro=fieldPhotoUsesLens(clientX,clientY);
   if(pick.kind==='arachnid'&&pick.creature.order==='Scorpiones'&&flashlightOn&&flashlightMode==='uv')updateFieldFlashlightUV(true);
-  if(!cameraActive&&!pooterActive){
-    if(macro&&boswoudBeacon.inspectSlowBug(pick)){recordJournalSighting(pick,'look');return true;}
-    if(pick.kind==='arachnid'&&boswoudBeacon.inspectScorpion(pick.creature)){recordJournalSighting(pick,'look');return true;}
+  const firstStopTap=boswoudBeacon.tapSubject(pick);
+  if(firstStopTap){
+    recordJournalSighting(pick,'look');beginner.subjectTapped();
+    focusName.textContent=pick.name;focusDetail.textContent='FIELD SUBJECT FOUND';
+    focusLabel.hidden=false;forestFocusResponseUntil=performance.now()+850;
+    return true;
+  }
+  if(!cameraActive&&!pooterActive&&((macro&&boswoudBeacon.inspectSlowBug(pick))||(pick.kind==='arachnid'&&boswoudBeacon.inspectScorpion(pick.creature)))){
+    recordJournalSighting(pick,'look');return true;
   }
   if(cameraActive){
     const shot=takeFieldPhoto(clientX,clientY);
@@ -46827,7 +46833,7 @@ function tick(t){if(!playing)return; beginner.tick();
     if(BoswoudWeather.returns('insect',0)){app.updateArachnids?.(dt);app.updateWebFauna?.(dt);}
     app.updateApprovedSpecies?.(dt,skyPhase,state.time,state.x,state.z);
     if(BoswoudWeather.returns('cicada',0))app.updateCicadas?.(dt,skyPhase,state.time);
-    app.finishFaunaVisibility?.();app.hideWeatherFauna?.();}
+    app.finishFaunaVisibility?.();app.hideWeatherFauna?.();boswoudBeacon.showStudyScorpion();}
   
   BoswoudMusic.update();
   updateFieldFlashlightUV();
@@ -47160,7 +47166,7 @@ const boswoudBeacon=(()=>{
  const note=$('bw-map-beacon-note'),place=$('bw-place-beacon'),clear=$('bw-clear-beacon'),canvas=$('field-map-canvas');
  const evening=$('bw-evening'),noon=$('bw-noon'),journalGuide=$('bw-journal-guide');
  let owner=null,beam=null,beamFor=null,custom=null,arrived=false,placing=false,cursor=null,arrivalUntil=0;
- let released=false,slowBug=null,slowReached=false,slowDone=false,scorpion=null,scorpReached=false,scorpSpotted=false,scorpDone=false,nightTrailUnlocked=false,mapDaySelected=false,ownPlaced=false,guideOpened=false,readGuide=false,lastBeamUpdate=-Infinity;
+ let released=false,slowBug=null,slowReached=false,slowTapped=false,slowDone=false,scorpion=null,scorpReached=false,scorpSpotted=false,scorpTapped=false,scorpDone=false,nightTrailUnlocked=false,mapDaySelected=false,ownPlaced=false,guideOpened=false,readGuide=false,lastBeamUpdate=-Infinity;
  const night=()=>skyPhase>=.75-1e-6||skyPhase<.22;
  const xy=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=75&&Math.abs(z)<=75;
  const near=(x,z)=>Math.hypot(x-state.x,z-state.z);
@@ -47180,11 +47186,16 @@ const boswoudBeacon=(()=>{
    if(!c._fieldFlashlightUV)return false;
    scorpSpotted=true;return true;
  }
+ function tapSubject(pick){
+   if(!slowTapped&&inspectSlowBug(pick)){slowTapped=true;return true;}
+   if(!scorpTapped&&pick?.kind==='arachnid'&&inspectScorpion(pick.creature)){scorpTapped=true;return true;}
+   return false;
+ }
  function photoPending(){return (slowReached&&!slowDone)||(scorpReached&&!scorpDone);}
  function savedPhoto(pick,macro,shot){
    if(typeof shot!=='string'||!shot.startsWith('data:image/'))return false;
-   if(macro&&lensActive&&inspectSlowBug(pick)){slowDone=true;return true;}
-   if(pick.kind==='arachnid'&&inspectScorpion(pick.creature)){scorpDone=true;return true;}
+   if(slowTapped&&macro&&lensActive&&inspectSlowBug(pick)){slowDone=true;return true;}
+   if(scorpTapped&&pick.kind==='arachnid'&&inspectScorpion(pick.creature)){scorpDone=true;return true;}
    return false;
  }
  function chooseRouteAnimals(){
@@ -47192,7 +47203,10 @@ const boswoudBeacon=(()=>{
      slowBug=nearest(app?.getInvertebrates?.(),c=>[c.nav?.x,c.nav?.z],c=>c.type==='pillMillipede'&&!c.collected);
    }
    if(slowDone&&!lensActive&&night()&&flashlightOn&&(!scorpion||scorpion.collected)&&!scorpDone){
-     scorpion=nearest(app?.getArachnids?.(),c=>[c.homeX,c.homeZ],c=>c.order==='Scorpiones'&&!c.collected);
+     const creatures=app?.getArachnids?.();
+     const eligible=c=>c.order==='Scorpiones'&&!c.collected;
+     scorpion=nearest(creatures,c=>[c.homeX,c.homeZ],c=>eligible(c)&&!c.refuge)||
+       nearest(creatures,c=>[c.homeX,c.homeZ],eligible);
    }
  }
  function guidance(){
@@ -47200,6 +47214,7 @@ const boswoudBeacon=(()=>{
    if(!released)return ['route-butterfly','Look for a butterfly near the stream. Tap it to learn which tool to use.'];
    if(!slowReached)return ['route-walk-bug','Follow the next turquoise beacon to a slow-moving pill millipede.'];
    if(!slowDone){
+     if(!slowTapped)return ['route-tap-bug','Look down and tap the pill millipede on the forest floor.'];
      if(!lensActive)return ['route-lens','Open Backpack and choose the 4× Lens to frame the pill millipede.',backpackOpen?'#field-lens':'#backpack-toggle'];
      if(!cameraActive)return ['route-bug-camera','Keep the 4× Lens on. Open Backpack → Camera to take a close-up.',backpackOpen?'#field-camera-toggle':'#backpack-toggle'];
      return ['route-bug-photo','Frame the pill millipede inside the 4× circle and tap it to take a photo. The Pooter is optional.'];
@@ -47224,7 +47239,9 @@ const boswoudBeacon=(()=>{
    if(!scorpReached)return ['route-walk-scorpion','Follow the third turquoise beacon. Keep the flashlight on for the search.'];
    if(!scorpDone&&!flashlightOn)return ['route-light','Turn on the Flashlight in Backpack to search for the scorpion.',backpackOpen?'#flashlight-toggle':'#backpack-toggle'];
    if(!scorpDone&&flashlightMode!=='uv')return ['route-uv','Switch to UV on the flashlight and shine it low. A scorpion fluoresces in the beam.','#flashlight-uv'];
-   if(!scorpSpotted)return ['route-sweep','Sweep the UV beam across the forest floor. Look for the glowing scorpion.'];
+   if(!scorpTapped)return scorpSpotted?
+     ['route-tap-scorpion','Tap the glowing scorpion. Keep the UV light on.']:
+     ['route-sweep','Aim the UV beam low, towards the small turquoise marker. Tap the scorpion when it glows.'];
    if(!cameraActive)return ['route-scorpion-camera','Keep UV on. Open Backpack → Camera to photograph the glowing scorpion.',backpackOpen?'#field-camera-toggle':'#backpack-toggle'];
    return ['route-scorpion-photo','Keep the scorpion glowing in the UV beam and tap it to take a photo. The Pooter is optional.'];
 
@@ -47249,6 +47266,10 @@ const boswoudBeacon=(()=>{
    if(!arrived&&xy(q?.x,q?.z))return {...q,kind:'butterfly',name:'Butterfly clearing',radius:5};
    if(released&&!slowReached&&xy(slowBug?.nav?.x,slowBug?.nav?.z))return {x:slowBug.nav.x,z:slowBug.nav.z,kind:'slow',name:'Slow-bug stop',radius:4};
    if(slowDone&&!lensActive&&night()&&nightTrailUnlocked&&!scorpReached&&xy(scorpion?.homeX,scorpion?.homeZ))return {x:scorpion.homeX,z:scorpion.homeZ,kind:'scorpion',name:'Scorpion search area',radius:5};
+   if(scorpReached&&!scorpDone&&flashlightOn&&flashlightMode==='uv'&&!scorpion?.collected){
+     const p=scorpion?.group?.position||scorpion;
+     if(xy(p?.x,p?.z))return {x:p.x,z:p.z,kind:'scorpion-focus',name:'Scorpion',radius:0};
+   }
    return null;
  }
  function copyNote(){
@@ -47265,7 +47286,7 @@ const boswoudBeacon=(()=>{
    beamFor=null;
  }
  function reset(){
-   dispose();owner=app;custom=null;arrived=false;released=false;slowBug=null;slowReached=false;slowDone=false;scorpion=null;scorpReached=false;scorpSpotted=false;scorpDone=false;nightTrailUnlocked=false;mapDaySelected=false;ownPlaced=false;guideOpened=false;readGuide=false;label.hidden=true;evening.hidden=true;noon.hidden=true;journalGuide.hidden=true;arrivalUntil=0;cancelPlacement();
+   dispose();owner=app;custom=null;arrived=false;released=false;slowBug=null;slowReached=false;slowTapped=false;slowDone=false;scorpion=null;scorpReached=false;scorpSpotted=false;scorpTapped=false;scorpDone=false;nightTrailUnlocked=false;mapDaySelected=false;ownPlaced=false;guideOpened=false;readGuide=false;label.hidden=true;evening.hidden=true;noon.hidden=true;journalGuide.hidden=true;arrivalUntil=0;cancelPlacement();
  }
  function setPin(p){
    if(!p)return;
@@ -47303,8 +47324,9 @@ const boswoudBeacon=(()=>{
    if(!activeThree||!app?.scene)return;
    dispose();
    const T=activeThree;beam=new T.Group();
-   const cyl=new T.Mesh(new T.CylinderGeometry(.24,.76,13,16,1,true),new T.MeshBasicMaterial({color:0x38e6d6,transparent:true,opacity:.44,depthWrite:false,side:T.DoubleSide}));cyl.position.y=6.5;
-   const ring=new T.Mesh(new T.RingGeometry(.84,1.05,28),new T.MeshBasicMaterial({color:0x72f6e7,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.055;
+   const close=q.kind==='scorpion-focus';
+   const cyl=new T.Mesh(new T.CylinderGeometry(close ? .045:.24,close ? .09:.76,close ? .7:13,16,1,true),new T.MeshBasicMaterial({color:0x38e6d6,transparent:true,opacity:close ? .66:.44,depthWrite:false,side:T.DoubleSide}));cyl.position.y=close ? .39:6.5;
+   const ring=new T.Mesh(new T.RingGeometry(close ? .32:.84,close ? .44:1.05,28),new T.MeshBasicMaterial({color:0x72f6e7,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.055;
    beam.add(cyl,ring);beam.position.set(q.x,(app.terrainContact?.(q.x,q.z)?.y??height(q.x,q.z))+.13,q.z);app.scene.add(beam);
    beamFor=q.kind+'|'+(q.kind==='custom'?q.x+':'+q.z:'');
  }
@@ -47323,12 +47345,12 @@ const boswoudBeacon=(()=>{
    noon.hidden=!(scorpDone&&!mapDaySelected);
    const modal=settingsOpen||fieldMapOpen||backpackOpen||!$('field-journal').hidden;
    if(q&&beamFor!==q.kind+'|'+(q.kind==='custom'?q.x+':'+q.z:''))makeBeam(q);
-   if(beam&&q?.kind==='slow'&&now-lastBeamUpdate>=250){beam.position.set(q.x,(app.terrainContact?.(q.x,q.z)?.y??height(q.x,q.z))+.13,q.z);lastBeamUpdate=now;}
+   if(beam&&(q?.kind==='slow'||q?.kind==='scorpion-focus')&&now-lastBeamUpdate>=140){beam.position.set(q.x,(app.terrainContact?.(q.x,q.z)?.y??height(q.x,q.z))+.13,q.z);lastBeamUpdate=now;}
    if(beam)beam.visible=!modal;
    if(modal){label.hidden=true;return;}
    if(q){
      const d=Math.hypot(q.x-state.x,q.z-state.z);
-     if(d<=q.radius){
+     if(q.kind!=='scorpion-focus'&&d<=q.radius){
        if(q.kind==='custom')custom=null;else if(q.kind==='slow')slowReached=true;else if(q.kind==='scorpion')scorpReached=true;else arrived=true;
        dispose();copyNote();arrivalUntil=now+2200;
        instruct('Arrived: '+q.name);label.hidden=false;return;
@@ -47336,13 +47358,21 @@ const boswoudBeacon=(()=>{
      if(now<arrivalUntil)return;
      const angle=Math.atan2(-(q.x-state.x),-(q.z-state.z))-state.yaw;
      const bearing=Math.atan2(Math.sin(angle),Math.cos(angle));
-     const direction=Math.abs(bearing)<.29?'↑ Walk towards the turquoise beacon':bearing>0?'← Turn left towards the turquoise beacon':'→ Turn right towards the turquoise beacon';
+     const direction=q.kind==='scorpion-focus'?
+       (Math.abs(bearing)<.29?'↑ Aim UV down at the marker':bearing>0?'← Sweep UV to the left':'→ Sweep UV to the right'):
+       (Math.abs(bearing)<.29?'↑ Walk towards the turquoise beacon':bearing>0?'← Turn left towards the turquoise beacon':'→ Turn right towards the turquoise beacon');
      instruct(direction,q.name+' · '+Math.round(d)+' m');label.hidden=false;
    }else{
      if(beam)dispose();label.hidden=now>=arrivalUntil;
    }
  }
- return {tick,reset,cancelPlacement,drawMap,releasedButterfly,inspectSlowBug,inspectScorpion,guidance,awaitingRelease:()=>!released,savedPhoto,photoPending,complete:()=>ownPlaced};
+ return {tick,reset,cancelPlacement,drawMap,releasedButterfly,inspectSlowBug,inspectScorpion,guidance,awaitingRelease:()=>!released,savedPhoto,photoPending,tapSubject,complete:()=>ownPlaced,
+   showStudyScorpion(){
+     const g=scorpion?.group,p=g?.position;
+     // Keep the selected real forest scorpion available briefly, even if a
+     // passing shower hid it. This affects the tutorial animal only.
+     if(scorpReached&&!scorpDone&&flashlightOn&&flashlightMode==='uv'&&p&&!scorpion.collected&&near(p.x,p.z)<=12)g.visible=true;
+   }};
 })();
 // Beginner mode, independent of world simulation and field equipment.
 const beginner=(()=>{
@@ -47352,7 +47382,7 @@ const beginner=(()=>{
  const help=document.createElement('button');help.id='bw-help';help.type='button';help.hidden=true;help.textContent='?';help.title='Help and hints';help.setAttribute('aria-label','Help and hints');help.setAttribute('aria-controls','bw-help-panel');help.setAttribute('aria-expanded','false');
  document.getElementById('settings-toggle').before(help);document.body.append(root);
  const el=id=>id==='bw-help'?help:root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel'),arrow=el('bw-arrow'),pulse=el('bw-pulse'),ghost=el('bw-stick-demo');let active='',last=-Infinity,prev=null,context=null,contextSince=0,found=null,wasPlaying=false,manualMove=false,moveInputSeen=false;
- const obstacles=['#hud','#settings-toggle','#bw-help','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#specimen-jar','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label','#field-map-panel','#field-photos','#bw-beacon-label'].map(id=>document.querySelector(id)).filter(Boolean);
+ const obstacles=['#hud','#settings-toggle','#bw-help','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#specimen-jar','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label','#field-map-panel','#field-photos','#lens-circle','#bw-beacon-label'].map(id=>document.querySelector(id)).filter(Boolean);
  const modalIds=['field-journal','settings-overlay'];
  const targetIds={move:'.joystick',time:'#sky-time-open',pack:'#backpack-toggle',pooter:'#backpack-toggle',camera:'#backpack-toggle',lens:'#backpack-toggle',climate:'#backpack-toggle',wind:'#backpack-toggle',light:'#backpack-toggle'};
  let lastLayout=-Infinity, cueStart=null, cueTimer=0,toolCue=null,coachButterfly=false,inlineGuide=null,routeTarget=null,packHighlight=null;
@@ -47494,7 +47524,7 @@ const beginner=(()=>{
  for(const [id,[key,isOn]] of Object.entries(toolBindings)){
    $(id)?.addEventListener('click',()=>{
        if(key==='pooter')coachButterfly=false;
-     if((key==='light'&&boswoudBeacon.guidance())||(key==='camera'&&boswoudBeacon.photoPending())){
+     if((key==='light'&&boswoudBeacon.guidance())||(['camera','lens'].includes(key)&&boswoudBeacon.photoPending())){
        if(active.startsWith('route-')||toolCue?.key===key)hide();
        return;
      }
@@ -47529,7 +47559,7 @@ const beginner=(()=>{
    const key=stage?.[0]||null;
    if(key!==lastRouteKey){
      lastRouteKey=key;
-     if(active.startsWith('route-')||(active==='tool'&&((key?.startsWith('route-')&&toolCue?.key==='time'&&['route-set-evening','route-close-clock','route-set-midday','route-close-midday'].includes(key))||(toolCue?.key==='light'&&key&&key!=='route-light'))))hide();
+     if(active.startsWith('route-')||(active==='tool'&&((boswoudBeacon.photoPending()&&['lens','camera'].includes(toolCue?.key))||(key?.startsWith('route-')&&toolCue?.key==='time'&&['route-set-evening','route-close-clock','route-set-midday','route-close-midday'].includes(key))||(toolCue?.key==='light'&&key&&key!=='route-light'))))hide();
      // Replace generic exploration tips, but do not interrupt active tool instructions.
      if(key&&active&&active!=='tool'&&active!=='move'&&active!=='look')hide();
    }
@@ -47555,8 +47585,8 @@ const beginner=(()=>{
  }
  if(pooterActive&&fieldSpecimens.length>0)done('pooter');
  if(manualMove||(saved.enabled&&!saved.done.move)){showMovement();return;}
- if(!saved.done.look){show('look',mobile?'Drag on the right side of the screen to look around.':'Drag your mouse to look around the forest.');return;}
  if(guideRoute()||boswoudBeacon.complete())return;
+ if(!saved.done.look){show('look',mobile?'Drag on the right side of the screen to look around.':'Drag your mouse to look around the forest.');return;}
  if(!saved.done.pack){show('pack','Open your Backpack to discover your field instruments.');return;}
  if(backpackOpen||fieldToolsOpen||fieldAnemometerOpen||!$('sky-time-popover').hidden)return;
  let next=null;const f=found;
@@ -47569,7 +47599,7 @@ const beginner=(()=>{
  else if(!saved.done.light&&(skyPhase<.22||skyPhase>.79))next=['light','It is getting dark. Use the Flashlight in your Backpack.'];
  if(next?.[0]!==context){context=next?.[0];contextSince=now;}if(next&&now-contextSince>1400)show(...next);
  }
- sync();return {tick,focus,butterflyTapped,usedTool,photoSaved:()=>{if(active.startsWith('route-')||toolCue?.key==='camera')hide();},releasedButterfly:()=>{if(toolCue?.key==='pooter-bottle')hide();}};
+ sync();return {tick,focus,butterflyTapped,usedTool,subjectTapped:()=>{if(active==='tool'||active.startsWith('route-'))hide();},photoSaved:()=>{if(active.startsWith('route-')||toolCue?.key==='camera')hide();},releasedButterfly:()=>{if(toolCue?.key==='pooter-bottle')hide();}};
 })();
 })();
 </script></body></html>
