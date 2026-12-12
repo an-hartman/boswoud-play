@@ -535,8 +535,9 @@ body:has(#sky-time-popover:not([hidden])) #flashlight-hud{display:none!important
 #bw-stick-demo{width:33px;height:33px;border:2px solid #fff4b6;border-radius:50%;background:#ead88b72;color:#191e0a;text-align:center;font:700 24px/28px system-ui;animation:bw-stick-forward 1.75s ease-in-out infinite}
 @keyframes bw-pulse{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes bw-stick-forward{0%,100%{transform:translateY(0);opacity:.85}35%,65%{transform:translateY(var(--bw-stick-distance,-29px));opacity:1}}
-#bw-stick-demo.bw-turn-demo{animation-name:bw-turn-right}
-@keyframes bw-turn-right{0%,16%{opacity:0;transform:translateX(-18px)}28%{opacity:1}68%{opacity:1;transform:translateX(24px)}85%,100%{opacity:0;transform:translateX(24px)}}
+#bw-stick-demo.bw-turn-demo{animation-name:bw-turn-left}
+#bw-stick-demo.bw-turn-demo.bw-turn-right{animation-direction:reverse}
+@keyframes bw-turn-left{0%,16%{opacity:0;transform:translateX(18px)}28%{opacity:1}68%{opacity:1;transform:translateX(-24px)}85%,100%{opacity:0;transform:translateX(-24px)}}
 @media(prefers-reduced-motion:reduce){#bw-stick-demo.bw-turn-demo{animation:none;transform:none}}
 @media(prefers-reduced-motion:reduce){#bw-pulse{animation:none}#bw-stick-demo{animation:none;transform:translateY(var(--bw-stick-distance,-29px))}}
 @media(max-width:420px){#bw-hint{font-size:14px;gap:6px;padding:8px 9px}}
@@ -47223,12 +47224,24 @@ const boswoudBeacon=(()=>{
  function guidance(){
    if(!arrived)return null;
    if(!released)return ['route-butterfly','Look for a butterfly near the stream. Tap it to learn which tool to use.'];
-   if(!slowReached)return ['route-walk-bug','Follow the next turquoise beacon to a slow-moving pill millipede.'];
+   if(!slowReached){
+     const p=slowBug?.nav;
+     if(xy(p?.x,p?.z)){
+       const delta=Math.atan2(-(p.x-state.x),-(p.z-state.z))-state.yaw;
+       const bearing=Math.atan2(Math.sin(delta),Math.cos(delta));
+       if(Math.abs(bearing)>.42){
+         const side=bearing>0?'left':'right';
+         const action=mobile?'Swipe '+side+' on the right half of the screen.':'Hold the right mouse button and move the mouse '+side+'.';
+         return ['route-walk-bug','Turn '+side+' towards beacon 2. '+action];
+       }
+     }
+     return ['route-walk-bug',mobile?'Use the round control to walk to turquoise beacon 2.':'Hold W to walk to turquoise beacon 2.'];
+   }
    if(!slowDone){
-     if(!slowTapped)return ['route-tap-bug','Look down and tap the pill millipede on the forest floor.'];
+     if(!slowTapped)return ['route-tap-bug',lensActive?'Tap the pill millipede inside the lens first.':'Look down and tap the pill millipede on the forest floor.'];
      if(!lensActive)return ['route-lens',backpackOpen?'Tap 4× Lens to equip it.':'Millipede found. Open Backpack to equip the 4× Lens.',backpackOpen?'#field-lens':'#backpack-toggle'];
-     if(!cameraActive)return ['route-bug-camera','Keep the 4× Lens on. Open Backpack → Camera to take a close-up.',backpackOpen?'#field-camera-toggle':'#backpack-toggle'];
-     return ['route-bug-photo','Frame the pill millipede inside the 4× circle and tap it to take a photo. The Pooter is optional.'];
+     if(!cameraActive)return ['route-bug-camera',backpackOpen?'Tap Camera. Keep the 4× Lens on.':'Lens ready. Open Backpack → Camera.',backpackOpen?'#field-camera-toggle':'#backpack-toggle'];
+     return ['route-bug-photo','Tap the millipede inside the circle to take its photo.'];
    }
    if(lensActive)return ['route-away-lens','Photo saved. Put the lens away before the night walk: tap 4× Lens again in Backpack.',backpackOpen?'#field-lens':'#backpack-toggle'];
    if(scorpDone){
@@ -47427,17 +47440,18 @@ const beginner=(()=>{
    pulse.style.left=target.left+'px';pulse.style.top=target.top+'px';pulse.style.width=target.width+'px';pulse.style.height=target.height+'px';
    pulse.style.borderRadius=active==='move'?'50%':'12px';pulse.hidden=pulseEnded;
    if(active==='move'){
-     ghost.classList.remove('bw-turn-demo');ghost.textContent='↑';
+     ghost.classList.remove('bw-turn-demo');ghost.classList.remove('bw-turn-right');ghost.textContent='↑';
      ghost.style.left=(target.left+target.width/2-16.5)+'px';ghost.style.top=(target.top+target.height/2-16.5)+'px';
      ghost.style.setProperty('--bw-stick-distance',-Math.min(32,Math.round(target.height*.29))+'px');ghost.hidden=false;
-   }else if(active==='look'&&mobile){
-     ghost.classList.add('bw-turn-demo');ghost.textContent='→';
+   }else if(turnDirection()&&mobile){
+     const right=turnDirection()==='right';ghost.classList.add('bw-turn-demo');if(right)ghost.classList.add('bw-turn-right');else ghost.classList.remove('bw-turn-right');ghost.textContent=right?'→':'←';
      ghost.style.left=(target.left+target.width/2-16.5)+'px';
      ghost.style.top=(target.top+target.height/2-16.5)+'px';ghost.hidden=false;
    }
  }
  function box(e){if(!e||e.hidden||e.closest('[hidden],.hidden')||getComputedStyle(e).visibility!=='visible')return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null;}
  function overlap(r,b,g=8){return r.left<b.right+g&&r.right>b.left-g&&r.top<b.bottom+g&&r.bottom>b.top-g;}
+ function turnDirection(){return active==='look'?'left':active==='route-walk-bug'?(/^Turn (left|right) towards beacon 2/.exec(el('bw-hint-text').textContent)?.[1]||null):null;}
  function positionGuide(force=false){
    const now=performance.now();if(!force&&now-lastLayout<120)return;lastLayout=now;
    const shown=panel.hidden?hint:panel;
@@ -47449,7 +47463,7 @@ const beginner=(()=>{
    if(putTipInPack(targetSelector)){
      hint.removeAttribute('data-positioned');arrow.setAttribute('hidden','');hideCue();inlineGuide?.remove();inlineGuide=null;return;
    }
-   const turnCue=shown===hint&&active==='look'&&mobile?{left:vw*.70,right:vw*.70+64,top:vh*.50-26,bottom:vh*.50+26,width:64,height:52}:null;
+   const turnCue=shown===hint&&turnDirection()&&mobile?{left:vw*.70,right:vw*.70+64,top:vh*.50-26,bottom:vh*.50+26,width:64,height:52}:null;
    if(turnCue)blocks.push(turnCue);
    const target=turnCue||(shown===hint&&(active!=='move'||mobile)&&targetSelector&&box(document.querySelector(targetSelector)));
    let marker=null;
@@ -47464,6 +47478,7 @@ const beginner=(()=>{
      }
    }
    const placementBlocks=marker?[...blocks,marker]:blocks;
+   shown.style.width='';
    const w=shown.offsetWidth,h=shown.offsetHeight;
    const anchor=shown===panel?box(help):marker||target;
    const cx=anchor?(anchor.left+anchor.right)/2:vw/2,cy=anchor?(anchor.top+anchor.bottom)/2:30;
@@ -47476,6 +47491,25 @@ const beginner=(()=>{
      if(placementBlocks.some(b=>overlap(r,b)))continue;
      const distance=anchor?Math.hypot(cx-Math.min(r.right,Math.max(r.left,cx)),cy-Math.min(r.bottom,Math.max(r.top,cy)))+Math.abs(cx-(x+w/2))*.08:y+Math.abs(vw/2-(x+w/2))*.08;
      if(distance<best){best=distance;pos=r;}
+   }
+   // On narrow screens the lens and gallery can leave only short or
+   // narrow gaps. Compact the active step rather than silently hiding it.
+   if(!pos&&shown===hint&&active.startsWith('route-')&&!backpackOpen&&lensActive){
+     marker=null;
+     for(const width of [Math.min(vw-24,300),Math.min(vw-24,244),Math.min(vw-24,188),Math.min(vw-24,152),Math.min(vw-24,132)]){
+       shown.style.width=width+'px';
+       const cw=shown.offsetWidth,ch=shown.offsetHeight;
+       const lefts=[gap,vw-cw-gap,(vw-cw)/2,...blocks.flatMap(b=>[b.left-cw-gap,b.right+gap])];
+       const tops=[gap,vh-ch-gap,...blocks.flatMap(b=>[b.top-ch-gap,b.bottom+gap])];
+       for(const y of tops)for(const x of lefts){
+         if(x<gap||y<gap||x+cw>vw-gap||y+ch>vh-gap)continue;
+         const r={left:x,top:y,right:x+cw,bottom:y+ch};
+         if(blocks.some(b=>overlap(r,b)))continue;
+         const score=Math.abs(y+ch/2-cy)+Math.abs(x+cw/2-cx)*.4;
+         if(score<best){best=score;pos=r;}
+       }
+       if(pos)break;
+     }
    }
    if(!pos&&shown===hint&&(toolCue||active.startsWith('route-'))&&!inlineGuide){
      const key=toolCue?.key.split('-')[0]||active;
@@ -47505,7 +47539,7 @@ const beginner=(()=>{
  el('bw-dismiss').onclick=()=>{if(active==='tool'){if(toolCue?.key==='choose-pooter')coachButterfly=false;hide();}else if(active.startsWith('route-')){dismissedRoute=active;hide();}else if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{},movementIntro:3};manualMove=false;manualLook=false;moveInputSeen=false;dismissedRoute=null;prev={...state};persist();hide();sync();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
  el('bw-replay-move').onclick=()=>{manualMove=true;manualLook=true;moveInputSeen=false;prev={...state};hide();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
  function showMovement(){show('move',mobile?'Walk: Put your thumb on the round control at the bottom left. Slide it up and hold to walk forward. Let go to stop.':'Walk: Hold down W to walk forward. Let go of the key to stop.');}
- function showTurning(){show('look',mobile?'Turn: Put a finger on the right half of the forest view. Slide it sideways to turn and look around.':'Turn: Hold down the right mouse button over the forest. Move the mouse sideways to look around, then let go.');}
+ function showTurning(){show('look',mobile?'Turn: Put a finger on the right half of the forest view. Slide it left to turn left.':'Turn: Hold down the right mouse button over the forest. Move the mouse left to turn left, then let go.');}
  const tools={'backpack-toggle':'pack','sky-time-open':'time','field-lens':'lens','pooter-mode':'pooter','field-camera-toggle':'camera','field-tools-toggle':'climate','field-anemometer-toggle':'wind','backpack-field-map':'map','field-journal-toggle':'journal','flashlight-toggle':'light'};
  for(const [id,k] of Object.entries(tools))document.getElementById(id)?.addEventListener('click',()=>{if(k==='pack'||k==='time')done(k);else if(k!=='pooter')done(k);});
  function toolTip(key,text,target=null){
@@ -47548,6 +47582,7 @@ const beginner=(()=>{
      // flashlight instructions. Unrelated tools remain usable without pop-ups.
      if(!boswoudBeacon.complete()&&key!=='pooter'){
        if(['lens','camera','time','light'].includes(key)&&(active.startsWith('route-')||toolCue?.key===key))hide();
+       if(['lens','camera'].includes(key)&&!root.hidden&&panel.hidden)guideRoute();
        return;
      }
      if(isOn())toolTip(key,...toolText[key]);else if(toolCue?.key.startsWith(key))hide();
