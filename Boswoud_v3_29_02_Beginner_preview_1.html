@@ -47507,6 +47507,7 @@ const beginner=(()=>{
    time:['Drag the slider to change the time of day. Tap × or outside the clock panel to close it.','#sky-time-close'],
  };
  function usedTool(key){
+   if(!boswoudBeacon.complete()&&key!=='pooter')return;
    const messages={
      pooter:'Specimen collected. Tap the bottle to inspect or release it.',
      lens:'Finished looking? Open Backpack and tap the 4× Lens again to put it away.',
@@ -47524,8 +47525,10 @@ const beginner=(()=>{
  for(const [id,[key,isOn]] of Object.entries(toolBindings)){
    $(id)?.addEventListener('click',()=>{
        if(key==='pooter')coachButterfly=false;
-     if((key==='light'&&boswoudBeacon.guidance())||(['camera','lens'].includes(key)&&boswoudBeacon.photoPending())){
-       if(active.startsWith('route-')||toolCue?.key===key)hide();
+     // During the walk, the current route step owns lens, camera, clock and
+     // flashlight instructions. Unrelated tools remain usable without pop-ups.
+     if(!boswoudBeacon.complete()&&key!=='pooter'){
+       if(['lens','camera','time','light'].includes(key)&&(active.startsWith('route-')||toolCue?.key===key))hide();
        return;
      }
      if(isOn())toolTip(key,...toolText[key]);else if(toolCue?.key.startsWith(key))hide();
@@ -47585,9 +47588,12 @@ const beginner=(()=>{
  }
  if(pooterActive&&fieldSpecimens.length>0)done('pooter');
  if(manualMove||(saved.enabled&&!saved.done.move)){showMovement();return;}
- if(guideRoute()||boswoudBeacon.complete())return;
- if(!saved.done.look){show('look',mobile?'Drag on the right side of the screen to look around.':'Drag your mouse to look around the forest.');return;}
- if(!saved.done.pack){show('pack','Open your Backpack to discover your field instruments.');return;}
+ if(guideRoute())return;
+ if(!boswoudBeacon.complete()){
+   if(!saved.done.look)show('look',mobile?'Drag on the right side of the screen to look around.':'Drag your mouse to look around the forest.');
+   return;
+ }
+ // Optional prompts resume only in free exploration, after all guided stops.
  if(backpackOpen||fieldToolsOpen||fieldAnemometerOpen||!$('sky-time-popover').hidden)return;
  let next=null;const f=found;
  if(f&&f.kind==='butterfly'&&f.distance<=5&&!saved.done.pooter)next=['pooter','A butterfly! Open Backpack and equip the Pooter if you’d like to inspect it.'];
@@ -47599,7 +47605,7 @@ const beginner=(()=>{
  else if(!saved.done.light&&(skyPhase<.22||skyPhase>.79))next=['light','It is getting dark. Use the Flashlight in your Backpack.'];
  if(next?.[0]!==context){context=next?.[0];contextSince=now;}if(next&&now-contextSince>1400)show(...next);
  }
- sync();return {tick,focus,butterflyTapped,usedTool,subjectTapped:()=>{if(active==='tool'||active.startsWith('route-'))hide();},photoSaved:()=>{if(active.startsWith('route-')||toolCue?.key==='camera')hide();},releasedButterfly:()=>{if(toolCue?.key==='pooter-bottle')hide();}};
+ sync();return {tick,focus,butterflyTapped,usedTool,subjectTapped:()=>{if(active==='tool'||active.startsWith('route-'))hide();},photoSaved:()=>{if(active.startsWith('route-')||toolCue?.key==='camera')hide();},releasedButterfly:()=>{if(toolCue?.key?.startsWith('pooter'))hide();}};
 })();
 })();
 </script></body></html>
