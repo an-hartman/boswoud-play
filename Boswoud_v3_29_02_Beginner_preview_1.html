@@ -104,7 +104,7 @@
 @media(max-width:600px){#macro-kit{bottom:76px;right:8px;width:120px}#macro-kit button{font-size:10px;padding:9px 5px}#macro-kit-note{font-size:9px}#pooter-tray{font-size:10px;bottom:6px}}
 
 /* Boswoud 3.28.34: optical field lens + field backpack. */
-#lens-circle{position:fixed;z-index:5;left:50%;top:50%;width:clamp(156px,43vmin,260px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #d8dfc8d9;border-radius:50%;box-shadow:0 0 0 1px #2b3d2ca6,0 3px 24px #0009,inset 0 0 0 2px #0b1c1482;pointer-events:none;background:transparent}
+#lens-circle{position:fixed;z-index:5;box-sizing:border-box;left:50%;top:50%;width:clamp(156px,43vmin,260px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #d8dfc8d9;border-radius:50%;box-shadow:0 0 0 1px #2b3d2ca6,0 3px 24px #0009,inset 0 0 0 2px #0b1c1482;pointer-events:none;background:transparent}
 #lens-circle:after{content:'4×';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);padding:1px 6px;color:#f3f3e3;background:#142b1dba;border:1px solid #a6bd9599;border-radius:7px;font:600 10px/1.25 system-ui;text-shadow:0 1px 2px #000}
 #lens-circle[hidden]{display:none!important}
 #pooter-status{position:fixed;z-index:12;right:max(17px,env(safe-area-inset-right));bottom:112px;padding:6px 10px;border:1px solid #cddbb28f;border-radius:999px;background:#11291ee6;color:#edf4dd;font:700 10px/1.2 system-ui;letter-spacing:.07em;box-shadow:0 5px 14px #0007;backdrop-filter:blur(6px);pointer-events:none}#pooter-status[hidden]{display:none!important}#pooter-status.armed{background:#294637e6;border-color:#d5ddb89f;color:#f5f7e8}@media(max-width:600px){#pooter-status{right:12px;bottom:112px;font-size:9px;padding:6px 9px}}@media(max-height:550px){#pooter-status{bottom:64px}}
@@ -473,6 +473,18 @@ body.boswoud-has-keyboard #backpack-items .bp-tool-tile[data-shortcut]::after{
 </style><style>
 #bw-beginner{position:fixed;inset:0;z-index:18;color:#edf2dc;font:15px/1.4 system-ui;pointer-events:none}
 #bw-help[hidden],#bw-beginner [hidden],#bw-beginner[hidden]{display:none!important}
+
+/* Keep the full-width weather readout out of the phone control row. */
+@media(max-width:600px){
+  #hud{left:14px;top:max(14px,env(safe-area-inset-top));width:calc(100vw - 95px);max-width:270px}
+  #hud > small{display:none}
+  #sky-clock-bar{display:grid;grid-template-columns:44px 44px minmax(0,1fr);grid-template-rows:auto 44px;gap:6px 8px;align-items:center;width:100%;margin-top:5px}
+  #sky-clock-bar #sky-time{grid-column:1/-1;grid-row:1;min-width:0;white-space:normal;overflow-wrap:anywhere;letter-spacing:.035em;line-height:1.3}
+  #sky-time-open,#bw-mobile-music{grid-row:2;margin:0}
+  #sky-time-open{grid-column:1}
+  #bw-mobile-music{grid-column:2}
+  #sky-time-popover{top:max(calc(100% + 10px),128px);width:min(290px,calc(100vw - 28px));max-height:calc(100dvh - 155px);overflow-y:auto;overscroll-behavior:contain}
+}
 #bw-help{position:fixed;z-index:12;top:21px;right:79px;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;box-sizing:border-box;border:1px solid #b7cba37f;border-radius:50%;background:#153528ef;color:#f4f4db;font:700 24px/1 system-ui;pointer-events:auto;touch-action:manipulation;cursor:pointer;box-shadow:0 3px 12px #0004}
 @media(max-width:570px){#bw-help{top:16px;right:72px}}
 #bw-help[aria-expanded=true]{background:#375842;border-color:#dcebb8}
@@ -46107,6 +46119,7 @@ function releaseFieldSpecimen(id){
   const idx=fieldSpecimens.findIndex(e=>e.id===id);
   if(idx<0)return;
   const [item]=fieldSpecimens.splice(idx,1);
+  if(item.type==='butterfly'&&boswoudBeacon.awaitingRelease())pooterActive=false;
   returnSpecimenToForest(item);
   selectedSpecimenId=fieldSpecimens[0]?.id??null;
   renderJar();
@@ -46356,7 +46369,7 @@ function forestCanvasCursor(mode='default'){
 }
 function hoverPick(){
   if(!forestHover.inside||!app||inFallback||!playing||settingsOpen)return null;
-  const x=2*forestHover.x/innerWidth-1,y=1-2*forestHover.y/innerHeight;
+  const [x,y]=forestPickNdc(forestHover.x,forestHover.y);
   const found=app.pickForestTarget(x,y);
   return found&&found.distance<=(found.creature?11:14)?found:null;
 }
@@ -46541,7 +46554,7 @@ function updatePooterSuctionVisuals(dt){
 }
 function interactWithAnimalAt(clientX,clientY){
   if(!playing||settingsOpen||inFallback||!app)return false;
-  const x=2*clientX/innerWidth-1,y=1-2*clientY/innerHeight;
+  const [x,y]=forestPickNdc(clientX,clientY);
   // Mouse click always uses the actual cursor location; no centre reticle.
   const pick=app.pickForestTarget(x,y);
   if(pick&&!pick.creature&&pick.distance<=14){
@@ -46629,11 +46642,22 @@ function interactWithAnimalAt(clientX,clientY){
 // v3.28.32: 4x sharp circular field lens. A full adaptive-resolution forest render and a
 // small higher-resolution narrow-FOV scene render are combined on the GPU.
 // Normal perspective remains outside the circle and under the focus dot.
+const FIELD_LENS_ZOOM=4;
+function forestLensDiameter(w=innerWidth,h=innerHeight){
+  const short=Math.min(w,h);
+  return w<=600?Math.min(330,short-16,Math.max(200,short*.64)):Math.min(260,Math.max(156,short*.43));
+}
+function forestPickNdc(clientX,clientY,w=innerWidth,h=innerHeight,zoomed=lensActive&&!!circularLensPass){
+  let dx=clientX-w/2,dy=clientY-h/2;
+  if(zoomed&&dx*dx+dy*dy<Math.pow(forestLensDiameter(w,h)/2,2)){dx/=FIELD_LENS_ZOOM;dy/=FIELD_LENS_ZOOM;}
+  return [2*dx/w,-2*dy/h];
+}
 function createCircularFieldLensPass(THREE,renderer){
   // v3.28.54 4x lens: render the zoom view in its own centred circular
   // overlay canvas. This avoids the off-centre compositing artefact seen on
   // mobile while keeping the base renderer unchanged underneath.
-  const magnification=4.0;
+  const magnification=FIELD_LENS_ZOOM;
+  let diameter=0;
   const lensCamera=new THREE.PerspectiveCamera(10,1,.09,190);
   const lensRenderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'high-performance'});
   lensRenderer.outputColorSpace=renderer.outputColorSpace;
@@ -46647,7 +46671,8 @@ function createCircularFieldLensPass(THREE,renderer){
   canvas.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:4;box-shadow:inset 0 0 0 1px rgba(31,49,39,.35);';
   document.body.appendChild(canvas);
   function resize(){
-    const diameter=Math.min(260,Math.max(156,Math.min(innerWidth,innerHeight)*.43));
+    diameter=forestLensDiameter();
+    lensCircle.style.width=diameter+'px';
     // Keep the independent lens clear but modest: the forest is drawn a second
     // time while observing. Avoid wasting mobile GPU time on oversampling.
     const detailPixels=Math.min(a78Preset()?288:420,Math.max(a78Preset()?208:288,Math.round(diameter*(a78Preset()?1.22:1.55))));
@@ -46667,7 +46692,6 @@ function createCircularFieldLensPass(THREE,renderer){
       // unzoomed background, not relative to the entire screen height.
       // The old formula ignored the lens diameter / viewport-height ratio,
       // making a 4x lens look roughly 1x in portrait on a phone.
-      const diameter=Math.min(260,Math.max(156,Math.min(innerWidth,innerHeight)*.43));
       const fovRad=THREE.MathUtils.degToRad(camera.fov);
       const lensHalfAngle=Math.atan(Math.tan(fovRad*.5)*diameter/Math.max(1,innerHeight)/magnification);
       lensCamera.fov=THREE.MathUtils.radToDeg(2*lensHalfAngle);
