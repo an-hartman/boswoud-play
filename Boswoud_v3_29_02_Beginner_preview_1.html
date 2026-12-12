@@ -477,8 +477,18 @@ body.boswoud-has-keyboard #backpack-items .bp-tool-tile[data-shortcut]::after{
 #bw-help[aria-expanded=true]{background:#375842;border-color:#dcebb8}
 #bw-help:focus-visible,#bw-beginner button:focus-visible{outline:2px solid #dfedab;outline-offset:2px}
 #bw-beginner button{background:#173e34;color:#edf2dc;border:1px solid #adc9a1;border-radius:8px;padding:6px 10px;min-height:44px;font:inherit;cursor:pointer;touch-action:manipulation}
-#bw-hint,#bw-help-panel{box-sizing:border-box;position:absolute;top:0;left:0;width:min(350px,calc(100% - 28px));margin:0;padding:11px 13px;background:#10291ff5;border:1px solid #adc9a1;border-radius:12px;box-shadow:0 4px 16px #0007;visibility:hidden;pointer-events:none}
+#bw-hint,#bw-help-panel{box-sizing:border-box;position:absolute;top:0;left:0;width:min(350px,calc(100% - 28px));margin:0;padding:11px 13px;background:rgba(12,31,24,.50);border:1px solid #adc9a1;border-radius:12px;box-shadow:0 4px 16px #0007;visibility:hidden;pointer-events:none}
 #bw-hint[data-positioned],#bw-help-panel[data-positioned]{visibility:visible}
+#bw-hint p{color:#fffef3;text-shadow:0 1px 3px #000,0 0 5px #000,0 0 12px #000}
+#bw-help-panel{background:#10291ff5}
+#bw-beacon-label{position:fixed;z-index:6;left:50%;bottom:max(5px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);color:#fff0bd;background:#16241cec;border:1px solid #efd18c;border-radius:8px;padding:4px 8px;font:700 12px/1.25 system-ui;white-space:nowrap;pointer-events:none}
+#bw-beacon-label[hidden],#bw-clear-beacon[hidden]{display:none!important}
+#bw-map-nav{margin-top:5px;color:#34402f;font:600 11px/1.3 system-ui}
+#bw-map-nav button{background:#f6e7b1;color:#252d20;border:1px solid #786a3d;border-radius:6px;padding:4px 7px;min-height:40px;font:700 11px/1 system-ui}
+#bw-map-nav button[aria-pressed=true]{background:#50411b;color:#fff4d5}
+#bw-map-beacon-note{margin:4px 0 0}
+#field-map-canvas.bw-place{cursor:crosshair}
+.bw-inline-tool{margin:5px 0;padding:5px 7px;border-radius:6px;background:#15271f;color:#fff2c8;font:600 11px/1.35 system-ui;text-shadow:none}
 #bw-hint p{margin:0}
 #bw-hint{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 #bw-hint[data-positioned] button,#bw-help-panel[data-positioned]{pointer-events:auto}
@@ -489,9 +499,9 @@ body.boswoud-has-keyboard #backpack-items .bp-tool-tile[data-shortcut]::after{
 #bw-arrow{position:absolute;width:29px;height:29px;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #000)}
 #bw-pulse,#bw-stick-demo{position:absolute;box-sizing:border-box;pointer-events:none}
 #bw-pulse{outline:3px solid #fff4b6;outline-offset:2px;border-radius:12px;box-shadow:0 0 12px #f7dfa66b;animation:bw-pulse 1s ease-in-out 3}
-#bw-stick-demo{width:33px;height:33px;border:2px solid #fff4b6;border-radius:50%;background:#ead88b72;color:#191e0a;text-align:center;font:700 24px/28px system-ui;animation:bw-stick-forward 1s ease-in-out 3}
+#bw-stick-demo{width:33px;height:33px;border:2px solid #fff4b6;border-radius:50%;background:#ead88b72;color:#191e0a;text-align:center;font:700 24px/28px system-ui;animation:bw-stick-forward 1.75s ease-in-out infinite}
 @keyframes bw-pulse{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes bw-stick-forward{0%,100%{transform:translateY(0);opacity:.45}48%,67%{transform:translateY(var(--bw-stick-distance,-29px));opacity:1}}
+@keyframes bw-stick-forward{0%,100%{transform:translateY(0);opacity:.85}35%,65%{transform:translateY(var(--bw-stick-distance,-29px));opacity:1}}
 @media(prefers-reduced-motion:reduce){#bw-pulse{animation:none}#bw-stick-demo{animation:none;transform:translateY(var(--bw-stick-distance,-29px))}}
 @media(max-width:420px){#bw-hint{font-size:14px;gap:6px;padding:8px 9px}}
 </style></head><body><div id="boswoud-loading" role="status" aria-live="polite" aria-atomic="true">
@@ -560,11 +570,12 @@ body.boswoud-has-keyboard #backpack-items .bp-tool-tile[data-shortcut]::after{
 </section>
 <section id="field-map-panel" role="region" aria-label="Portable four-figure field grid map" hidden>
   <header class="field-map-head"><strong>Boswoud · Field Map</strong><span class="field-map-actions"><button type="button" id="field-map-size" aria-label="Minimise field map">MINIMISE</button><button type="button" id="field-map-close" aria-label="Put away field map" data-shortcut="M">✕</button></span></header>
-  <canvas id="field-map-canvas" width="420" height="420" aria-label="North-up forest map, grid, trails, streams, and current position"></canvas>
+  <canvas id="field-map-canvas" width="420" height="420" tabindex="0" aria-label="North-up forest map. After pressing Place beacon, tap the map or use arrow keys and Enter to set a destination."></canvas>
   <div class="field-map-readout"><span>YOU ARE HERE <span aria-hidden="true">●</span></span><span id="field-map-heading">BEARING 000° · N</span></div>
   <p class="field-map-caption">North is up. Each large square is 15 m. Work out your own four-figure reference using the eastings and northings.</p>
   <label class="field-map-hints"><input type="checkbox" id="field-map-scorpions"> Show scorpion search areas</label>
   <div id="field-map-targets" aria-live="off"></div>
+  <div id="bw-map-nav"><button id="bw-place-beacon" type="button" aria-pressed="false">Place beacon</button><button id="bw-clear-beacon" type="button" hidden>Clear my beacon</button><p id="bw-map-beacon-note" aria-live="polite"></p></div>
 </section>
 <section id="field-anemometer-panel" role="region" aria-label="Handheld digital wind anemometer" hidden>
   <div class="anemo-top"><strong>FIELD ANEMOMETER</strong><button id="field-anemometer-close" type="button" aria-label="Put away anemometer" data-shortcut="Y">✕</button></div>
@@ -14697,7 +14708,7 @@ function createBoswoudButterflies(THREE, opts) {
     butterflies.length=0;
   }
   return {getButterflies:()=>butterflies,update,dispose,startle,collectButterfly,releaseButterfly,setScaleMode,setConservationStudy,
-    studySite:{x:study.x,z:study.z},stats:{milkweedHostSites:hostSites.length,plainTigers:plainCount,blueBandedSwallowtails:swallowCount,swarmSites:swarmSites.length,rareRoamingBrentonBlue:brentonCount,brentonBlueStudy:1}};
+    studySite:{x:study.x,z:study.z},beginnerButterflySite:{x:swarmSites[0].x,z:swarmSites[0].z},stats:{milkweedHostSites:hostSites.length,plainTigers:plainCount,blueBandedSwallowtails:swallowCount,swarmSites:swarmSites.length,rareRoamingBrentonBlue:brentonCount,brentonBlueStudy:1}};
 }
 
 
@@ -45444,7 +45455,7 @@ transformed.xz+=mossFree*uEpiphyteWindDir*mossSway*uHangMossBreeze;`);
     approvedSpeciesErrors:approvedBatch.errors,
     updateButterflies:butterflies.update,
     getButterflies:butterflies.getButterflies, butterflyStats:butterflies.stats,
-    butterflyStudySite:butterflies.studySite,
+    butterflyStudySite:butterflies.studySite,beginnerButterflySite:butterflies.beginnerButterflySite,
     setBrentonStudy:butterflies.setConservationStudy,
     setButterflyScaleMode:butterflies.setScaleMode,
     startleButterfly:butterflies.startle,collectButterfly:butterflies.collectButterfly,
@@ -45731,6 +45742,7 @@ function drawFieldMap(){
       ?scorpions.map(c=>c.name+' · outlined search area').join(' · ')
       :'Scorpion location hints are available in the 3D forest.';
   }else fieldMapTargets.textContent='';
+  boswoudBeacon.drawMap(g,px,py);
   const x=px(state.x),y=py(state.z);
   g.fillStyle='rgba(17,48,42,.20)';g.beginPath();g.arc(x,y,12,0,Math.PI*2);g.fill();
   g.fillStyle='#fffdf0';g.beginPath();g.arc(x,y,7.0,0,Math.PI*2);g.fill();
@@ -45761,6 +45773,7 @@ function fitFieldMapToViewport(){
 function setFieldMapOpen(open){
   fieldMapOpen=Boolean(open&&playing&&!settingsOpen);
   fieldMapPanel.hidden=!fieldMapOpen;
+  if(!fieldMapOpen)boswoudBeacon.cancelPlacement();
   if(fieldMapOpen){
     setBackpackOpen(false);if(fieldToolsOpen)setFieldToolsOpen(false);
     if(fieldAnemometerOpen)setFieldAnemometerOpen(false);
@@ -46507,6 +46520,7 @@ function interactWithAnimalAt(clientX,clientY){
   // Mouse click always uses the actual cursor location; no centre reticle.
   const pick=app.pickForestTarget(x,y);
   if(pick&&!pick.creature&&pick.distance<=14){
+    if(lensActive)beginner.usedTool('lens');
     focusName.textContent=pick.name;focusDetail.textContent='BOTANICAL OBSERVATION · NON-DESTRUCTIVE';
     focusLabel.hidden=false;forestFocusResponseUntil=performance.now()+1500;
     return true;
@@ -46514,6 +46528,7 @@ function interactWithAnimalAt(clientX,clientY){
   if(!pick?.creature||pick.distance>(pick.kind==='butterfly'?10:pick.kind==='arachnid'?7.5:pick.kind==='webfauna'?8.5:10))return false;
   if(cameraActive){
     recordJournalSighting(pick,'camera',takeFieldPhoto());
+    beginner.usedTool('camera');
     focusName.textContent=pick.name;
     focusDetail.textContent='PHOTOGRAPH RECORDED · OPEN PHOTO GALLERY';
     focusLabel.hidden=false;forestFocusResponseUntil=performance.now()+1700;
@@ -46524,7 +46539,10 @@ function interactWithAnimalAt(clientX,clientY){
   if(!pooterActive){
     recordJournalSighting(pick,'look');
     // Without a field tool, a tap may startle an animal but does not open its information sheet.
-    if(pick.kind==='butterfly')app.startleButterfly?.(pick.creature);
+    if(pick.kind==='butterfly'){
+      const coached=beginner.butterflyTapped();
+      if(!coached)app.startleButterfly?.(pick.creature);
+    }
     else if(pick.kind==='arachnid')app.startleArachnid?.(pick.creature);
     else if(pick.kind==='webfauna')app.startleWebFauna?.(pick.creature);
     else if(pick.kind!=='cicada')pick.creature.startle?.(state.x,state.z);
@@ -46552,6 +46570,7 @@ function interactWithAnimalAt(clientX,clientY){
       
       beginPooterSuctionVisual(suctionEffect);
       recordJournalSighting(pick,'pooter');
+      beginner.usedTool('pooter');
       fieldSpecimens.push(record);
       selectedSpecimenId=record.id;
       butterflyObservation.hidden=true;
@@ -46715,6 +46734,7 @@ function tick(t){if(!playing)return; beginner.tick();
   if(a78Preset()&&t-last<30.8){raf=requestAnimationFrame(tick);return;}
   const dt=clamp((t-last)/1000,0,.07);const clockDt=Math.max(0,(t-last)/1000);last=t;state.time+=dt;BoswoudWeather.update(clockDt);if(frameCounter%15===0){displaySkyClock();updateFieldTools();updateFieldAnemometer();if(settingsOpen)syncWindLabel();}animateAnemometerImpeller(dt);if(fieldMapOpen&&frameCounter%7===0)drawFieldMap();fps=lerp(fps,dt>0?1/dt:60,.07);if(app){try{
   if(!settingsOpen)updateCamera(app.camera,dt);
+  boswoudBeacon.tick();
   app.updateA78VegetationLOD?.();
   app.setSedimentUVFlashlight?.(flashlightOn&&playing&&!inFallback&&flashlightMode==='uv');
   app.updateSky(skyPhase,state.time,skyClouds);
@@ -46819,7 +46839,7 @@ async function enter(){
   if(!app)await load3D();else await finishBoswoudLoading();
   if(playing)BoswoudMusic.afterLoad();
 }
-function backToMenu(){document.getElementById("bw-beginner").hidden=true;BoswoudMusic.leave();BoswoudWeather.stop();setSkyTimePanel(false);journalInfoReturn='';setJournalOpen(false);cameraActive=false;butterflyObservation.hidden=true;brentonStudyActive=false;app?.setBrentonStudy?.(false);brentonStudyBtn.setAttribute('aria-pressed','false');brentonStudyBtn.textContent='BRENTON BLUE · CLOSE STUDY';releaseAllFieldSpecimens();setLens(false);setFieldFlashlight(false);jarButton.hidden=true;jarPanel.hidden=true;macroKit.hidden=true;setBackpackOpen(false);setFieldMapOpen(false);setFieldAnemometerOpen(false);backpackButton.hidden=true;setFieldToolsOpen(false);$('field-tools-toggle').hidden=true;setSettingsOpen(false);$('settings-toggle').hidden=true;playing=false;$('runtime-error').hidden=true;cancelAnimationFrame(raf);ui.intro.classList.remove('hidden');ui.menu.classList.add('hidden');$('perf').classList.add('hidden');$('rays').classList.add('hidden');$('canopy').classList.add('hidden');$('shading').classList.add('hidden');$('fireflies').classList.add('hidden');$('organic').classList.add('hidden');$('grass').classList.add('hidden');$('shadows').classList.add('hidden');$('puddles').classList.add('hidden');$('stream').classList.add('hidden');ui.touch.hidden=true;focusLabel.hidden=true;forestHover.inside=false;forestCanvasCursor();document.exitPointerLock?.();say(app?'Return to the forest when ready.':'Ready to load Three.js 3D.');}
+function backToMenu(){document.getElementById("bw-beginner").hidden=true;BoswoudMusic.leave();BoswoudWeather.stop();setSkyTimePanel(false);journalInfoReturn='';setJournalOpen(false);cameraActive=false;butterflyObservation.hidden=true;brentonStudyActive=false;app?.setBrentonStudy?.(false);brentonStudyBtn.setAttribute('aria-pressed','false');brentonStudyBtn.textContent='BRENTON BLUE · CLOSE STUDY';releaseAllFieldSpecimens();setLens(false);setFieldFlashlight(false);jarButton.hidden=true;jarPanel.hidden=true;macroKit.hidden=true;setBackpackOpen(false);setFieldMapOpen(false);setFieldAnemometerOpen(false);backpackButton.hidden=true;setFieldToolsOpen(false);$('field-tools-toggle').hidden=true;setSettingsOpen(false);$('settings-toggle').hidden=true;playing=false;boswoudBeacon.reset();$('runtime-error').hidden=true;cancelAnimationFrame(raf);ui.intro.classList.remove('hidden');ui.menu.classList.add('hidden');$('perf').classList.add('hidden');$('rays').classList.add('hidden');$('canopy').classList.add('hidden');$('shading').classList.add('hidden');$('fireflies').classList.add('hidden');$('organic').classList.add('hidden');$('grass').classList.add('hidden');$('shadows').classList.add('hidden');$('puddles').classList.add('hidden');$('stream').classList.add('hidden');ui.touch.hidden=true;focusLabel.hidden=true;forestHover.inside=false;forestCanvasCursor();document.exitPointerLock?.();say(app?'Return to the forest when ready.':'Ready to load Three.js 3D.');}
 ui.enter.addEventListener('click',()=>enter().catch(e=>{console.error(e);playing=false;ui.intro.classList.remove('hidden');say('3D startup error: '+e.message,true);finishBoswoudLoading();}));
 ui.menu.addEventListener('click',backToMenu);
 $('settings-exit-to-main').addEventListener('click',backToMenu);
@@ -47057,26 +47077,117 @@ updateMacroKit();BoswoudMusic.init();say('JavaScript is working. Enter the Fores
 requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!playing)hideBoswoudLoading();}));
 window.__FOREST_DIAGNOSTICS__={music:BoswoudMusic.diagnostics,rainAudio:BoswoudMusic.rainDiagnostics,windAudio:BoswoudMusic.windDiagnostics,streamAudio:BoswoudMusic.streamDiagnostics,turacoAudio:BoswoudMusic.turacoDiagnostics,sunbirdAudio:BoswoudMusic.sunbirdDiagnostics,nearLeafContactAudit:()=>app?.nearLeafContactAudit?.(),state,config:configs,enter,makeScene,initialPosition,joystickPace,profile:()=>({selected:ui.detail.value,quality,config:activeConfig(),foliageShadowsEnabled,beamsEnabled}),version:'3.28.63-wind-right-drag',courtship:{species:'Photinus pyralis (North American reference)',maleFlashSeconds:.30,maleIntervalSeconds:5.5,femaleDelaySeconds:2.0,nearbyMales:7,fernCentreDarkening:.105,fernMarginBrightening:.145,fernOrganicPigment:'Tapered curved blade with alpha-cut silhouette, domain-warped pigment atlas, near-trail LOD' }};
 
+// One active field destination. A custom pin can temporarily replace the suggested one.
+const boswoudBeacon=(()=>{
+ const label=document.createElement('div');label.id='bw-beacon-label';label.hidden=true;document.body.append(label);
+ const note=$('bw-map-beacon-note'),place=$('bw-place-beacon'),clear=$('bw-clear-beacon'),canvas=$('field-map-canvas');
+ let owner=null,beam=null,beamFor=null,custom=null,arrived=false,placing=false,cursor=null,arrivalUntil=0;
+ const limit=n=>Math.max(-75,Math.min(75,n));
+ const mapWorld=(a,b)=>a>=28&&a<=388&&b>=28&&b<=388?{x:(a-28)/2.4-75,z:(b-28)/2.4-75}:null;
+ function target(){
+   const q=app?.beginnerButterflySite;
+   if(custom)return custom;
+   return !arrived&&Number.isFinite(q?.x)&&Number.isFinite(q?.z)?{...q,name:'Butterfly clearing',radius:5}:null;
+ }
+ function copyNote(){
+   place.setAttribute('aria-pressed',String(placing));canvas.classList.toggle('bw-place',placing);clear.hidden=!custom;
+   const text=placing?'Tap inside the grid to place a beacon. On a keyboard, use the arrows and Enter.':custom?'◆ My beacon. It clears when you arrive. Close with × to walk to it.':target()?'◆ Butterfly clearing. Tap Place beacon to choose another destination. Close with × to return to the forest.':'Tap Place beacon to choose a destination. Close with × to return to the forest.';
+   if(note.textContent!==text)note.textContent=text;
+ }
+ function cancelPlacement(){placing=false;cursor=null;copyNote();}
+ function dispose(){
+   if(beam){beam.removeFromParent();beam.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});beam=null;}
+   beamFor=null;
+ }
+ function reset(){
+   dispose();owner=app;custom=null;arrived=false;arrivalUntil=0;label.hidden=true;cancelPlacement();
+ }
+ function setPin(p){
+   if(!p)return;
+   custom={...p,name:'My beacon',radius:3};arrivalUntil=0;cancelPlacement();drawFieldMap();fitFieldMapToViewport();
+ }
+ place.addEventListener('click',()=>{
+   placing=!placing;cursor=placing?{x:limit(state.x),z:limit(state.z)}:null;copyNote();drawFieldMap();fitFieldMapToViewport();if(placing)canvas.focus();
+ });
+ clear.addEventListener('click',()=>{custom=null;arrivalUntil=0;cancelPlacement();drawFieldMap();fitFieldMapToViewport();});
+ canvas.addEventListener('click',e=>{
+   if(!placing||!fieldMapOpen)return;
+   const r=canvas.getBoundingClientRect(),w=canvas.clientWidth,h=canvas.clientHeight;
+   if(!w||!h)return;
+   setPin(mapWorld((e.clientX-r.left-canvas.clientLeft)*420/w,(e.clientY-r.top-canvas.clientTop)*420/h));
+ });
+ canvas.addEventListener('keydown',e=>{
+   if(!placing||!cursor)return;
+   const delta={ArrowLeft:[-3,0],ArrowRight:[3,0],ArrowUp:[0,-3],ArrowDown:[0,3]}[e.key];
+   if(!delta&&e.key!=='Enter'&&e.key!=='Escape')return;
+   e.preventDefault();e.stopPropagation();
+   if(e.key==='Enter'){setPin(cursor);return;}
+   if(e.key==='Escape'){cancelPlacement();drawFieldMap();place.focus();return;}
+   cursor={x:limit(cursor.x+delta[0]),z:limit(cursor.z+delta[1])};drawFieldMap();
+ });
+ function drawMap(g,px,py){
+   const q=target();copyNote();
+   if(q){
+     const x=px(q.x),y=py(q.z);g.save();
+     g.beginPath();g.arc(x,y,Math.max(9,q.radius*2.4),0,Math.PI*2);g.fillStyle='rgba(243,191,60,.33)';g.fill();
+     g.beginPath();g.moveTo(x,y-10);g.lineTo(x+8,y);g.lineTo(x,y+10);g.lineTo(x-8,y);g.closePath();g.fillStyle='#ffd470';g.fill();g.strokeStyle='#3f2e0e';g.lineWidth=2;g.stroke();g.restore();
+   }
+   if(placing&&cursor){const x=px(cursor.x),y=py(cursor.z);g.save();g.strokeStyle='#2b2419';g.lineWidth=2;g.strokeRect(x-6,y-6,12,12);g.restore();}
+ }
+ function makeBeam(q){
+   if(!activeThree||!app?.scene)return;
+   dispose();
+   const T=activeThree;beam=new T.Group();
+   const cyl=new T.Mesh(new T.CylinderGeometry(.24,.76,13,16,1,true),new T.MeshBasicMaterial({color:0xffc758,transparent:true,opacity:.44,depthWrite:false,side:T.DoubleSide}));cyl.position.y=6.5;
+   const ring=new T.Mesh(new T.RingGeometry(.84,1.05,28),new T.MeshBasicMaterial({color:0xffd979,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.055;
+   beam.add(cyl,ring);beam.position.set(q.x,(app.terrainContact?.(q.x,q.z)?.y??height(q.x,q.z))+.13,q.z);app.scene.add(beam);
+   beamFor=q.x+':'+q.z;
+ }
+ function tick(){
+   if(owner!==app)reset();
+   const q=target(),now=performance.now();
+   const modal=settingsOpen||fieldMapOpen||backpackOpen||!$('field-journal').hidden;
+   if(q&&beamFor!==q.x+':'+q.z)makeBeam(q);
+   if(beam)beam.visible=!modal;
+   if(modal){label.hidden=true;return;}
+   if(q){
+     const d=Math.hypot(q.x-state.x,q.z-state.z);
+     if(d<=q.radius){
+       if(custom)custom=null;else arrived=true;
+       dispose();copyNote();arrivalUntil=now+2200;
+       label.textContent='Arrived: '+q.name;label.hidden=false;return;
+     }
+     if(now<arrivalUntil)return;
+     const angle=Math.atan2(-(q.x-state.x),-(q.z-state.z))-state.yaw;
+     const bearing=Math.atan2(Math.sin(angle),Math.cos(angle));
+     const text=(Math.abs(bearing)<.29?'↑':bearing>0?'←':'→')+' '+q.name+' · '+Math.round(d)+' m';
+     if(label.textContent!==text)label.textContent=text;label.hidden=false;
+   }else{
+     if(beam)dispose();label.hidden=now>=arrivalUntil;
+   }
+ }
+ return {tick,reset,cancelPlacement,drawMap};
+})();
 // Beginner mode, independent of world simulation and field equipment.
 const beginner=(()=>{
- const key='boswoud.regular.beginner.v1';let saved={enabled:true,done:{}};try{const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v.enabled==='boolean'&&v.done)saved=v;}catch(e){}
+ const key='boswoud.regular.beginner.v1';let saved={enabled:true,done:{},movementIntro:2};try{const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v.enabled==='boolean'&&v.done){saved=v;if(saved.movementIntro!==2){delete saved.done.move;saved.movementIntro=2;}}}catch(e){}
  const root=document.createElement('aside');root.id='bw-beginner';root.hidden=true;
- root.innerHTML='<section id="bw-hint" hidden aria-label="Field guide hint"><p id="bw-hint-text" role="status" aria-live="polite"></p><button id="bw-dismiss" type="button" aria-label="Dismiss hint" title="Dismiss hint">×</button></section><section id="bw-help-panel" hidden aria-label="Beginner help"><strong>Explore at your own pace</strong><p id="bw-controls"></p><p>Backpack: choose a tool. Hourglass: change time of day. Aim at a plant or animal to see its name. Use the journal to review sightings.</p><button id="bw-toggle" type="button"></button> <button id="bw-restart" type="button">Restart hints</button> <button id="bw-close" type="button">Close</button></section><svg id="bw-arrow" viewBox="0 0 29 29" aria-hidden="true" hidden><path d="M14.5 3v20m-8-8 8 8 8-8" fill="none" stroke="#fff4b6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="bw-pulse" aria-hidden="true" hidden></span><span id="bw-stick-demo" aria-hidden="true" hidden>↑</span>';
+ root.innerHTML='<section id="bw-hint" hidden aria-label="Field guide hint"><p id="bw-hint-text" role="status" aria-live="polite"></p><button id="bw-dismiss" type="button" aria-label="Dismiss hint" title="Dismiss hint">×</button></section><section id="bw-help-panel" hidden aria-label="Beginner help"><strong>Explore at your own pace</strong><p id="bw-controls"></p><p>Backpack: choose a tool. Hourglass: change time of day. Aim at a plant or animal to see its name. Use the journal to review sightings.</p><button id="bw-toggle" type="button"></button> <button id="bw-replay-move" type="button">Replay movement hint</button> <button id="bw-restart" type="button">Restart all hints</button> <button id="bw-close" type="button">Close</button></section><svg id="bw-arrow" viewBox="0 0 29 29" aria-hidden="true" hidden><path d="M14.5 3v20m-8-8 8 8 8-8" fill="none" stroke="#fff4b6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="bw-pulse" aria-hidden="true" hidden></span><span id="bw-stick-demo" aria-hidden="true" hidden>↑</span>';
  const help=document.createElement('button');help.id='bw-help';help.type='button';help.hidden=true;help.textContent='?';help.title='Help and hints';help.setAttribute('aria-label','Help and hints');help.setAttribute('aria-controls','bw-help-panel');help.setAttribute('aria-expanded','false');
  document.getElementById('sky-clock-bar').append(help);document.body.append(root);
- const el=id=>id==='bw-help'?help:root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel'),arrow=el('bw-arrow'),pulse=el('bw-pulse'),ghost=el('bw-stick-demo');let active='',last=0,prev=null,entered=0,context=null,contextSince=0,found=null,wasPlaying=false;
- const obstacles=['#hud','#settings-toggle','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label'].map(id=>document.querySelector(id)).filter(Boolean);
+ const el=id=>id==='bw-help'?help:root.querySelector('#'+id),hint=el('bw-hint'),panel=el('bw-help-panel'),arrow=el('bw-arrow'),pulse=el('bw-pulse'),ghost=el('bw-stick-demo');let active='',last=-Infinity,prev=null,context=null,contextSince=0,found=null,wasPlaying=false,manualMove=false,moveInputSeen=false;
+ const obstacles=['#hud','#settings-toggle','#backpack-toggle','#touch .joystick','#fullscreen','#bw-mobile-music','#sky-time-popover','#backpack-panel','#jar-panel','#flashlight-hud','#field-tools-panel','#field-anemometer-panel','#pooter-tray','#macro-kit','#pooter-status','#focus-label','#field-map-panel','#bw-beacon-label'].map(id=>document.querySelector(id)).filter(Boolean);
  const modalIds=['field-journal','settings-overlay'];
  const targetIds={move:'.joystick',time:'#sky-time-open',pack:'#backpack-toggle',pooter:'#backpack-toggle',camera:'#backpack-toggle',lens:'#backpack-toggle',climate:'#backpack-toggle',wind:'#backpack-toggle',light:'#backpack-toggle'};
- let lastLayout=-Infinity, cueStart=null, cueTimer=0;
+ let lastLayout=-Infinity, cueStart=null, cueTimer=0,toolCue=null,coachButterfly=false,inlineGuide=null;
  function clearCue(){clearTimeout(cueTimer);cueStart=null;pulse.hidden=true;ghost.hidden=true;}
  function hideCue(){pulse.hidden=true;ghost.hidden=true;}
  function animateCue(target,now){
    if(!target){hideCue();return;}
-   if(cueStart===null){cueStart=now;cueTimer=setTimeout(hideCue,3000);}
-   if(now-cueStart>=3000){hideCue();return;}
+   if(cueStart===null){cueStart=now;cueTimer=setTimeout(()=>{pulse.hidden=true;},3000);}
+   const pulseEnded=now-cueStart>=3000;
    pulse.style.left=target.left+'px';pulse.style.top=target.top+'px';pulse.style.width=target.width+'px';pulse.style.height=target.height+'px';
-   pulse.style.borderRadius=active==='move'?'50%':'12px';pulse.hidden=false;
+   pulse.style.borderRadius=active==='move'?'50%':'12px';pulse.hidden=pulseEnded;
    if(active==='move'){
      ghost.style.left=(target.left+target.width/2-16.5)+'px';ghost.style.top=(target.top+target.height/2-16.5)+'px';
      ghost.style.setProperty('--bw-stick-distance',-Math.min(32,Math.round(target.height*.29))+'px');ghost.hidden=false;
@@ -47090,60 +47201,123 @@ const beginner=(()=>{
    if(root.hidden||shown.hidden){arrow.setAttribute('hidden','');hideCue();return;}
    const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight,gap=12;
    const blocks=obstacles.map(box).filter(Boolean);
-   const target=shown===hint&&(active!=='move'||mobile)&&targetIds[active]&&box(document.querySelector(targetIds[active]));
-   const placementBlocks=[...blocks];
-   if(target&&active==='time')placementBlocks.push({left:target.left,top:target.bottom,right:target.right,bottom:target.bottom+35});
-   const w=shown.offsetWidth,h=shown.offsetHeight;
-   const xs=[(vw-w)/2,gap,vw-w-gap,...blocks.flatMap(r=>[r.left-w-gap,r.right+gap])];
-   const ys=[gap,78,112,...blocks.map(r=>r.bottom+gap),(vh-h)/2,vh-h-gap].sort((a,b)=>a-b);
-   let pos=null;
-   for(const y of ys){
-     if(y<gap||y+h>vh-gap)continue;
-     for(const x of xs){
-       if(x<gap||x+w>vw-gap)continue;
-       const r={left:x,top:y,right:x+w,bottom:y+h};
-       if(!placementBlocks.some(b=>overlap(r,b))){pos=r;break;}
+   const targetSelector=toolCue?.target&&active==='tool'?toolCue.target:targetIds[active];
+   const target=shown===hint&&(active!=='move'||mobile)&&targetSelector&&box(document.querySelector(targetSelector));
+   let marker=null;
+   if(target){
+     const cx=(target.left+target.right)/2,cy=(target.top+target.bottom)/2;
+     const choices=[[cx-14.5,target.top-33,0],[cx-14.5,target.bottom+4,180],[target.left-33,cy-14.5,-90],[target.right+4,cy-14.5,90]];
+     if(active==='time')choices.unshift(choices.splice(1,1)[0]);
+     for(const [x,y,a] of choices){
+       const r={left:x,top:y,right:x+29,bottom:y+29,a};
+       if(x>=2&&x+29<=vw-2&&y>=2&&y+29<=vh-2&&!blocks.some(b=>overlap(r,b,2))){marker=r;break;}
      }
-     if(pos)break;
    }
+   const placementBlocks=marker?[...blocks,marker]:blocks;
+   const w=shown.offsetWidth,h=shown.offsetHeight;
+   const anchor=marker||target;
+   const cx=anchor?(anchor.left+anchor.right)/2:vw/2,cy=anchor?(anchor.top+anchor.bottom)/2:30;
+   const xs=[cx-w/2,(vw-w)/2,gap,vw-w-gap,...placementBlocks.flatMap(r=>[r.left-w-gap,r.right+gap])].map(x=>Math.max(gap,Math.min(vw-w-gap,x)));
+   const ys=[gap,78,112,cy-h/2,...placementBlocks.flatMap(r=>[r.bottom+gap,r.top-h-gap]),(vh-h)/2,vh-h-gap];
+   let pos=null,best=Infinity;
+   for(const y of ys)for(const x of xs){
+     if(y<gap||y+h>vh-gap||x<gap||x+w>vw-gap)continue;
+     const r={left:x,top:y,right:x+w,bottom:y+h};
+     if(placementBlocks.some(b=>overlap(r,b)))continue;
+     const distance=anchor?Math.hypot(cx-Math.min(r.right,Math.max(r.left,cx)),cy-Math.min(r.bottom,Math.max(r.top,cy)))+Math.abs(cx-(x+w/2))*.08:y+Math.abs(vw/2-(x+w/2))*.08;
+     if(distance<best){best=distance;pos=r;}
+   }
+   if(!pos&&shown===hint&&toolCue&&!inlineGuide){
+     const key=toolCue.key.split('-')[0];
+     const parent=key==='choose'?$('backpack-panel'):key==='climate'?$('field-tools-panel')?.querySelector('.meter-body'):key==='time'?$('sky-time-popover'):key==='wind'?$('field-anemometer-panel'):key==='light'?$('flashlight-hud'):null;
+     if(box(parent)){inlineGuide=document.createElement('p');inlineGuide.className='bw-inline-tool';inlineGuide.textContent=el('bw-hint-text').textContent;parent.append(inlineGuide);}
+   }
+   if(inlineGuide)pos=null;
    shown.toggleAttribute('data-positioned',Boolean(pos));
    arrow.setAttribute('hidden','');
-   if(!pos){hideCue();return;}
-   shown.style.left=pos.left+'px';shown.style.top=pos.top+'px';
    animateCue(target,now);
-   if(!target)return;
-   const cx=(target.left+target.right)/2,cy=(target.top+target.bottom)/2;
-   let choices=[
-     [cx-14.5,target.top-34,0],
-     [cx-14.5,target.bottom+5,180],
-     [target.left-34,cy-14.5,-90],
-     [target.right+5,cy-14.5,90],
-   ];
-   if(active==='time')choices=[choices[1],choices[2],choices[3]];
-   const surrounding=blocks;
-   for(const [x,y,a] of choices){
-     const r={left:x,top:y,right:x+29,bottom:y+29};
-     if(x<0||x+29>vw||y<0||y+29>vh||[pos,...surrounding].some(b=>overlap(r,b,3)))continue;
-     arrow.style.left=x+'px';arrow.style.top=y+'px';arrow.style.transform='rotate('+a+'deg)';arrow.removeAttribute('hidden');break;
+   if(!pos)return;
+   shown.style.left=pos.left+'px';shown.style.top=pos.top+'px';
+   if(marker){
+     arrow.style.left=marker.left+'px';arrow.style.top=marker.top+'px';arrow.style.transform='rotate('+marker.a+'deg)';arrow.removeAttribute('hidden');
    }
  }
+
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(saved));}catch(e){}};
- function hide(){hint.hidden=true;hint.removeAttribute('data-positioned');arrow.setAttribute('hidden','');clearCue();active='';last=performance.now();}
- function done(id){if(!saved.done[id]){saved.done[id]=true;persist();}if(active===id)hide();}
- function show(id,msg){if(!saved.enabled||saved.done[id]||active||performance.now()-last<4500)return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;positionGuide(true);}
- function controls(){return mobile?'Move using the left joystick. Drag on the right side to look around.':'Use W A S D or arrow keys to walk. Drag the mouse to look around.';}
+ function hide(){hint.hidden=true;hint.removeAttribute('data-positioned');arrow.setAttribute('hidden','');clearCue();active='';toolCue=null;inlineGuide?.remove();inlineGuide=null;last=performance.now();}
+ function done(id){if(id==='move')manualMove=false;if(!saved.done[id]){saved.done[id]=true;persist();}if(active===id)hide();}
+ function show(id,msg){const moving=id==='move';if((!saved.enabled||saved.done[id])&&!(moving&&manualMove))return;if(active||(!moving&&performance.now()-last<900))return;active=id;el('bw-hint-text').textContent=msg;hint.hidden=false;positionGuide(true);}
+ function controls(){return mobile?'Move using the left joystick. Drag on the right side to look around.':'Use W, A, S and D to move. Drag the mouse to look around.';}
  function sync(){el('bw-toggle').textContent=saved.enabled?'Skip / disable hints':'Enable hints';el('bw-controls').textContent=controls();}
  for(const n of [root,help]) for(const type of ['pointerdown','click','keydown'])n.addEventListener(type,e=>e.stopPropagation());
  el('bw-help').onclick=()=>{panel.hidden=!panel.hidden;el('bw-help').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){hide();sync();positionGuide(true);el('bw-toggle').focus();}};
  el('bw-close').onclick=()=>{panel.hidden=true;el('bw-help').setAttribute('aria-expanded','false');el('bw-help').focus();};
- el('bw-dismiss').onclick=()=>{if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{}};persist();hide();sync();panel.hidden=true;el('bw-help').setAttribute('aria-expanded','false');};
+ el('bw-dismiss').onclick=()=>{if(active==='tool'){if(toolCue?.key==='choose-pooter')coachButterfly=false;hide();}else if(active)done(active);};el('bw-toggle').onclick=()=>{saved.enabled=!saved.enabled;persist();hide();sync();};el('bw-restart').onclick=()=>{saved={enabled:true,done:{},movementIntro:2};manualMove=false;moveInputSeen=false;prev={...state};persist();hide();sync();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
+ el('bw-replay-move').onclick=()=>{manualMove=true;moveInputSeen=false;prev={...state};hide();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();showMovement();};
+ function showMovement(){show('move',mobile?'Slide the round control on the left upwards to walk forward.':'Press W to take a step forward.');}
  const tools={'backpack-toggle':'pack','sky-time-open':'time','field-lens':'lens','pooter-mode':'pooter','field-camera-toggle':'camera','field-tools-toggle':'climate','field-anemometer-toggle':'wind','backpack-field-map':'map','field-journal-toggle':'journal','flashlight-toggle':'light'};
  for(const [id,k] of Object.entries(tools))document.getElementById(id)?.addEventListener('click',()=>{if(k==='pack'||k==='time')done(k);else if(k!=='pooter')done(k);});
+ function toolTip(key,text,target=null){
+   if(!saved.enabled||!playing||settingsOpen||!panel.hidden)return false;
+   hide();active='tool';toolCue={key,target};el('bw-hint-text').textContent=text;hint.hidden=false;positionGuide(true);return true;
+ }
+ function butterflyTapped(){
+   if(!toolTip('choose-pooter','Open the Backpack and choose the Pooter, a tool for collecting a small specimen.','#backpack-toggle'))return false;
+   coachButterfly=true;return true;
+ }
+ const toolText={
+   lens:['Aim the centre of the lens at a leaf or insect. To put it away, open Backpack and tap the 4× Lens again.',null],
+   pooter:['Move within 5 m of a butterfly and tap it to collect. To disarm the Pooter, tap it again in Backpack.',null],
+   camera:['Aim at wildlife and tap to take a photo. To put the camera away, tap Camera again in Backpack.',null],
+   climate:['Choose °C or % RH. Tap Hold / Record Sample to log a reading, or × to put the meter away.','#field-sample'],
+   wind:['Read wind speed and the direction it comes from. Tap × to put the anemometer away.','#field-anemometer-close'],
+   light:['Choose white or UV light. Tap Off on the flashlight panel to put it away.','#flashlight-hud-off'],
+   time:['Drag the slider to change the time of day. Tap × or outside the clock panel to close it.','#sky-time-close'],
+ };
+ function usedTool(key){
+   const messages={
+     pooter:'Specimen collected. Open the bottle to inspect or release it. To disarm the Pooter, tap it again in Backpack.',
+     lens:'Finished looking? Open Backpack and tap the 4× Lens again to put it away.',
+     camera:'Photo recorded. Open the photo gallery to see it, or tap Camera again in Backpack to put it away.',
+     climate:'Reading recorded. Tap × to put the meter away.',
+   };
+   if(!messages[key]||toolCue?.key===key+'-used')return;
+   toolTip(key+'-used',messages[key],key==='climate'?'#field-tools-close':'#backpack-toggle');
+ }
+ const toolBindings={
+   'field-lens':['lens',()=>lensActive],'pooter-mode':['pooter',()=>pooterActive],'field-camera-toggle':['camera',()=>cameraActive],
+   'field-tools-toggle':['climate',()=>fieldToolsOpen],'field-anemometer-toggle':['wind',()=>fieldAnemometerOpen],
+   'flashlight-toggle':['light',()=>flashlightOn],'sky-time-open':['time',()=>!$('sky-time-popover').hidden],
+ };
+ for(const [id,[key,isOn]] of Object.entries(toolBindings)){
+   $(id)?.addEventListener('click',()=>{
+     if(key==='pooter')coachButterfly=false;
+     if(isOn())toolTip(key,...toolText[key]);else if(toolCue?.key.startsWith(key))hide();
+   });
+ }
+ $('backpack-toggle')?.addEventListener('click',()=>{
+   if(backpackOpen&&coachButterfly)toolTip('choose-pooter','Tap Pooter to equip it. Then tap a nearby butterfly to collect it.','#pooter-mode');
+   else if(!backpackOpen&&coachButterfly)toolTip('choose-pooter','Open Backpack and choose Pooter.','#backpack-toggle');
+ });
+ $('field-sample')?.addEventListener('click',()=>{if(fieldToolsOpen)usedTool('climate');});
+ for(const [id,key] of Object.entries({'field-tools-close':'climate','field-anemometer-close':'wind','flashlight-hud-off':'light','sky-time-close':'time'})){
+   $(id)?.addEventListener('click',()=>{if(toolCue?.key.startsWith(key))hide();});
+ }
  function focus(f){found=f;}
- function tick(){const now=performance.now();const disabled=!playing||!app||settingsOpen||modalIds.some(id=>box(document.getElementById(id)));root.hidden=disabled;help.hidden=disabled;if(!playing||!app){wasPlaying=false;prev=null;hide();panel.hidden=true;help.setAttribute('aria-expanded','false');return;}if(!wasPlaying){wasPlaying=true;entered=now;prev={...state};}if(!root.hidden)positionGuide();if(root.hidden||!panel.hidden)return;
- if(prev){if(Math.hypot(state.x-prev.x,state.z-prev.z)>.5)done('move');if(Math.abs(state.yaw-prev.yaw)+Math.abs(state.pitch-prev.pitch)>.15)done('look');}if(pooterActive&&fieldSpecimens.length>0)done('pooter');
- if(now-entered<1800)return;
- if(!saved.done.move){show('move',mobile?'Slide the round control on the left upwards to walk forward.':'Press W to walk forward. A, S and D move you sideways or backwards.');return;}
+ function tick(){const now=performance.now();const disabled=!playing||!app||settingsOpen||modalIds.some(id=>box(document.getElementById(id)));root.hidden=disabled;help.hidden=disabled;if(!playing||!app){wasPlaying=false;manualMove=false;prev=null;hide();panel.hidden=true;help.setAttribute('aria-expanded','false');return;}if(!wasPlaying){wasPlaying=true;moveInputSeen=false;prev={...state};}if(!root.hidden)positionGuide();if(root.hidden||!panel.hidden)return;
+ const currentTool=toolCue?.key?.split('-')[0];
+ if((currentTool==='climate'&&!fieldToolsOpen)||(currentTool==='wind'&&!fieldAnemometerOpen)||(currentTool==='time'&&$('sky-time-popover').hidden)||(currentTool==='light'&&!flashlightOn))hide();
+ if(prev){
+   if(!saved.done.move||manualMove){
+     const moveKey=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>state.keys?.has(k));
+     if(moveKey||Math.hypot(state.joyX||0,state.joyY||0)>.1)moveInputSeen=true;
+     if(moveInputSeen&&Math.hypot(state.x-prev.x,state.z-prev.z)>.25)done('move');
+     else if(!moveInputSeen){prev.x=state.x;prev.z=state.z;}
+   }
+   if(Math.abs(state.yaw-prev.yaw)+Math.abs(state.pitch-prev.pitch)>.15)done('look');
+ }
+ if(pooterActive&&fieldSpecimens.length>0)done('pooter');
+ if(manualMove||(saved.enabled&&!saved.done.move)){showMovement();return;}
  if(!saved.done.look){show('look',mobile?'Drag on the right side of the screen to look around.':'Drag your mouse to look around the forest.');return;}
  if(!saved.done.pack){show('pack','Open your Backpack to discover your field instruments.');return;}
  if(!saved.done.time){show('time','Tap the hourglass next to the clock to change the time of day.');return;}
@@ -47157,7 +47331,7 @@ const beginner=(()=>{
  else if(!saved.done.light&&(skyPhase<.22||skyPhase>.79))next=['light','It is getting dark. Use the Flashlight in your Backpack.'];
  if(next?.[0]!==context){context=next?.[0];contextSince=now;}if(next&&now-contextSince>1400)show(...next);
  }
- sync();return {tick,focus};
+ sync();return {tick,focus,butterflyTapped,usedTool};
 })();
 })();
 </script></body></html>
